@@ -320,8 +320,20 @@ export function compressImageFileToDataUrl(
           return;
         }
         ctx.drawImage(img, 0, 0, targetW, targetH);
-        const outputMime = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
-        resolve(canvas.toDataURL(outputMime, quality));
+        if (file.type === 'image/png') {
+          const pngUrl = canvas.toDataURL('image/png');
+          // 若 PNG 压缩后体积仍偏大，填充白底转为高质量 JPEG 以避免占满 localStorage 配额
+          if (pngUrl.length <= 140 * 1024) {
+            resolve(pngUrl);
+            return;
+          }
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, targetW, targetH);
+          ctx.drawImage(img, 0, 0, targetW, targetH);
+          resolve(canvas.toDataURL('image/jpeg', 0.88));
+          return;
+        }
+        resolve(canvas.toDataURL('image/jpeg', quality));
       };
       img.src = dataUrl;
     };

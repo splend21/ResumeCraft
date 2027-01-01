@@ -53,4 +53,12 @@ describe('App - 工作台与打印视图集成测试', () => {
     fireEvent.click(screen.getByRole('button', { name: /返回编辑/ }));
     expect(screen.getByText('ResumeCraft')).toBeInTheDocument();
   });
+
+  it('点击头像模块的「更换照片」快捷按钮可直接打开图片上传弹窗', () => {
+    render(<App />);
+    const replaceBtn = screen.getByRole('button', { name: '更换照片' });
+    fireEvent.click(replaceBtn);
+    expect(screen.getByText('插入图片 / 证件照')).toBeInTheDocument();
+    expect(screen.getByText('当前模块照片')).toBeInTheDocument();
+  });
 });

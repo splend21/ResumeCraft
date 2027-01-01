@@ -463,3 +463,25 @@ export function applyPicture(
   section.innerHTML = `<p><img src="${safeSrc}" alt="${safeAlt}"></p>`;
   return { content: serializeSection(section) };
 }
+
+/**
+ * 提取当前单元格中的图片地址（用于识别图片/头像模块及弹窗预览回显）
+ */
+export function extractImageSrc(content: string, mode: EditMode): string | null {
+  if (!content) return null;
+
+  if (mode === 'markdown') {
+    const match = content.match(/!\[[^\]]*\]\(([^)\s]+)\)/);
+    return match?.[1] ?? null;
+  }
+
+  if (typeof DOMParser !== 'undefined') {
+    const doc = new DOMParser().parseFromString(content, 'text/html');
+    const img = doc.body.querySelector('img');
+    const src = img?.getAttribute('src')?.trim();
+    return src || null;
+  }
+
+  const fallback = content.match(/<img[^>]+src=["']([^"']+)["']/i);
+  return fallback?.[1] ?? null;
+}

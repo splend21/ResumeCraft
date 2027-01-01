@@ -7,6 +7,7 @@ import {
   applyLink,
   applyPicture,
   applyThemeBucket,
+  extractImageSrc,
   inspectBlockFormat,
   normalizeLinkUrl,
   toggleBlockquote,
@@ -91,6 +92,14 @@ describe('formatters - 可视化与 Markdown 双模式格式化引擎', () => {
 
     const bad = applyPicture('<section></section>', 'markdown', 'javascript:alert(1)');
     expect(bad.error).toBeTruthy();
+  });
+
+  it('extractImageSrc 正确识别双模式中的图片地址', () => {
+    expect(extractImageSrc('![avatar](./avatars/avatar-1.svg)', 'markdown')).toBe('./avatars/avatar-1.svg');
+    expect(
+      extractImageSrc('<section><p><img src="./avatars/avatar-2.svg" alt="avatar"></p></section>', 'normal'),
+    ).toBe('./avatars/avatar-2.svg');
+    expect(extractImageSrc('<section><p>普通文本</p></section>', 'normal')).toBeNull();
   });
 
   it('inspectBlockFormat 准确检测当前块激活格式', () => {

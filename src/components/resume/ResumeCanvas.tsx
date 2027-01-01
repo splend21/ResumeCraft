@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import GridLayout, { type Layout } from 'react-grid-layout';
 import { toast } from 'sonner';
-import { Plus } from 'lucide-react';
+import { Camera, Plus } from 'lucide-react';
+import { extractImageSrc } from '../../lib/formatters';
 import {
   GRID_COLS,
   GRID_MARGIN,
@@ -33,6 +34,7 @@ export function ResumeCanvas() {
   const updateGridPositions = useResumeStore((s) => s.updateGridPositions);
   const addGridItem = useResumeStore((s) => s.addGridItem);
   const clearRecentlyAdded = useResumeStore((s) => s.clearRecentlyAdded);
+  const setPictureDialogOpen = useResumeStore((s) => s.setPictureDialogOpen);
 
   // 视口宽度小于 A4 纸张时自动按比例缩放适配，确保窄屏与移动端也能完整浏览整页简历
   const [viewportWidth, setViewportWidth] = useState(() =>
@@ -165,17 +167,26 @@ export function ResumeCanvas() {
                 >
                   {layout.map((item) => {
                     const isSelected = !isLayoutMode && selectedId === item.i;
+                    const cellContent = mode === 'markdown' ? item.value : item.origin;
+                    const isImageCell = Boolean(extractImageSrc(cellContent, mode));
+
                     return (
                       <div
                         key={item.i}
                         id={item.i}
-                        className={cn('resume-cell', isSelected && 'is-selected')}
+                        className={cn('resume-cell group', isSelected && 'is-selected')}
                         onClick={(e) => {
                           e.stopPropagation();
                           if (isLayoutMode) return;
                           if (selectedId !== item.i) {
                             selectCell(item.i);
                           }
+                        }}
+                        onDoubleClick={(e) => {
+                          if (isLayoutMode || mode !== 'normal' || !isImageCell) return;
+                          e.stopPropagation();
+                          selectCell(item.i);
+                          setPictureDialogOpen(true);
                         }}
                       >
                         <ResumeCellContent
@@ -187,6 +198,27 @@ export function ResumeCanvas() {
                           onFinishEdit={() => selectCell(null)}
                           onNotifyError={(msg) => toast.error(msg)}
                         />
+                        {isImageCell && !isLayoutMode && (
+                          <button
+                            type="button"
+                            aria-label="更换照片"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              selectCell(item.i);
+                              setPictureDialogOpen(true);
+                            }}
+                            className={cn(
+                              'no-print absolute inset-x-1.5 bottom-1.5 z-20 flex h-7 items-center justify-center gap-1 rounded-md',
+                              'bg-slate-900/80 px-2 text-[11px] font-medium text-white shadow-sm backdrop-blur-[2px]',
+                              'transition-opacity transition-colors duration-150 ease-out hover:bg-slate-900',
+                              'focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:outline-none',
+                              isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100',
+                            )}
+                          >
+                            <Camera className="h-3 w-3 shrink-0" />
+                            <span>更换照片</span>
+                          </button>
+                        )}
                       </div>
                     );
                   })}

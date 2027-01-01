@@ -1,9 +1,10 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import * as Tabs from '@radix-ui/react-tabs';
 import { ImagePlus, Link2, Upload, X } from 'lucide-react';
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
 import { toast } from 'sonner';
-import { applyPicture } from '../../lib/formatters';
+import { applyPicture, extractImageSrc } from '../../lib/formatters';
+import { cn } from '../../lib/cn';
 import { compressImageFileToDataUrl } from '../../lib/storage';
 import { useResumeStore } from '../../store/useResumeStore';
 
@@ -19,20 +20,27 @@ export function PictureDialog() {
   const [previewSrc, setPreviewSrc] = useState('');
   const [urlInput, setUrlInput] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isDragOver, setIsDragOver] = useState(false);
+
+  const currentImageSrc = useMemo(() => {
+    if (!selectedId) return null;
+    const item = layout.find((i) => i.i === selectedId);
+    if (!item) return null;
+    return extractImageSrc(mode === 'markdown' ? item.value : item.origin, mode);
+  }, [selectedId, layout, mode]);
 
   useEffect(() => {
     if (isOpen) {
       setPreviewSrc('');
-      setUrlInput('');
+      setUrlInput(
+        currentImageSrc && /^https?:\/\//i.test(currentImageSrc) ? currentImageSrc : '',
+      );
       setTab('upload');
+      setIsDragOver(false);
     }
-  }, [isOpen]);
+  }, [isOpen, currentImageSrc]);
 
-  const handleFileSelect = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-
+  const processImageFile = async (file: File) => {
     setIsProcessing(true);
     try {
       const dataUrl = await compressImageFileToDataUrl(file);
@@ -42,6 +50,21 @@ export function PictureDialog() {
     } finally {
       setIsProcessing(false);
     }
+  };
+
+  const handleFileSelect = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    await processImageFile(file);
+  };
+
+  const handleDrop = async (e: DragEvent<HTMLLabelElement>) => {
+    e.preventDefault();
+    setIsDragOver(false);
+    const file = e.dataTransfer.files?.[0];
+    if (!file) return;
+    await processImageFile(file);
   };
 
   const handleConfirm = (e: FormEvent) => {
@@ -123,13 +146,28 @@ export function PictureDialog() {
               </Tabs.List>
 
               <Tabs.Content value="upload" className="mt-3.5">
-                <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/70 px-4 py-6 text-center transition-colors hover:border-blue-300 hover:bg-blue-50/40">
+                <label
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setIsDragOver(true);
+                  }}
+                  onDragLeave={() => setIsDragOver(false)}
+                  onDrop={handleDrop}
+                  className={cn(
+                    'flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors',
+                    isDragOver
+                      ? 'border-blue-500 bg-blue-50/70'
+                      : 'border-slate-200 bg-slate-50/70 hover:border-blue-300 hover:bg-blue-50/40',
+                  )}
+                >
                   <Upload className="h-6 w-6 text-slate-400" />
                   <span className="mt-2 text-xs font-medium text-slate-700">
-                    {isProcessing ? '正在压缩处理图片...' : '点击选择本地照片（PNG / JPG / WebP）'}
+                    {isProcessing
+                      ? '正在压缩处理图片...'
+                      : '点击或拖拽本地照片到此处（PNG / JPG / WebP）'}
                   </span>
                   <span className="mt-1 text-[11px] text-slate-400">
-                    自动等比优化至高清轻量体积
+                    自动等比压缩为轻量离线数据，断网与导出 PDF 永久有效
                   </span>
                   <input
                     type="file"
@@ -155,17 +193,23 @@ export function PictureDialog() {
               </Tabs.Content>
             </Tabs.Root>
 
-            {activePreview && (
+            {(activePreview || currentImageSrc) && (
               <div className="mt-4 flex items-center gap-3 rounded-xl border border-slate-200/80 bg-slate-50 p-2.5">
                 <img
-                  src={activePreview}
+                  src={activePreview || currentImageSrc || ''}
                   alt="图片预览"
                   className="h-16 w-14 rounded-md object-cover outline-1 -outline-offset-1 outline-black/10"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-medium text-slate-800">预览就绪</p>
+                  <p className="text-xs font-medium text-slate-800">
+                    {activePreview ? '新图片预览就绪' : '当前模块照片'}
+                  </p>
                   <p className="mt-0.5 truncate text-[11px] text-slate-500">
-                    {tab === 'upload' ? '已转为离线内嵌图片数据' : activePreview}
+                    {activePreview
+                      ? tab === 'upload'
+                        ? '已转为离线内嵌图片数据'
+                        : activePreview
+                      : '选择新照片或输入链接即可一键替换'}
                   </p>
                 </div>
               </div>
