@@ -156,8 +156,12 @@ export function Navbar() {
       <div className="no-scrollbar flex h-10 w-full items-center justify-start overflow-x-auto bg-slate-50/85 px-2.5 md:justify-center">
         <div className="flex shrink-0 items-center gap-0.5">
           <ToolbarButton
-            tooltip={isLayoutMode ? '退出排版模式' : '开启排版模式（拖拽移动与缩放）'}
-            shortcut="Alt+L"
+            tooltip={
+              isLayoutMode
+                ? '退出排版模式（也可在画布点击右键退出）'
+                : '开启排版模式（拖拽移动与缩放，也可在画布点击右键切换）'
+            }
+            shortcut="点击右键"
             active={isLayoutMode}
             onClick={() => toggleLayoutMode()}
             className={isLayoutMode ? 'shadow-xs' : undefined}

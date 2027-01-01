@@ -102,13 +102,6 @@ export function App() {
         return;
       }
 
-      // Alt + L 快速切换排版模式
-      if (e.altKey && e.key.toLowerCase() === 'l' && !store.isPrintView) {
-        e.preventDefault();
-        store.toggleLayoutMode();
-        return;
-      }
-
       // 排版模式键盘替代微调（WCAG 2.2 dragging-alternative）：方向键移动，Shift+方向键缩放，Delete 删除
       if (!isEditingInput && !store.isPrintView && store.isLayoutMode && store.selectedId) {
         const deltaMap: Record<string, [number, number]> = {

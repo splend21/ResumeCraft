@@ -184,4 +184,23 @@ describe('App - 工作台与打印视图集成测试', () => {
     expect(screen.getByText('第一页标题')).toBeInTheDocument();
     expect(screen.getByText('第二页内容')).toBeInTheDocument();
   });
+
+  it('画布内点击鼠标右键可切换排版模式并屏蔽默认右键菜单，Alt+L 不再生效', () => {
+    render(<App />);
+    const mainEl = screen.getByRole('main');
+
+    // Alt+L 已被替换，不应切换排版模式
+    fireEvent.keyDown(window, { key: 'l', altKey: true });
+    expect(useResumeStore.getState().isLayoutMode).toBe(false);
+
+    // 第一次点击右键：进入排版模式并拦截原生右键菜单
+    const firstCtxAllowed = fireEvent.contextMenu(mainEl);
+    expect(firstCtxAllowed).toBe(false);
+    expect(useResumeStore.getState().isLayoutMode).toBe(true);
+
+    // 第二次点击右键：退出排版模式并继续拦截原生右键菜单
+    const secondCtxAllowed = fireEvent.contextMenu(mainEl);
+    expect(secondCtxAllowed).toBe(false);
+    expect(useResumeStore.getState().isLayoutMode).toBe(false);
+  });
 });

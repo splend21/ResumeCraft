@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+} from 'react';
 import GridLayout, { type Layout } from 'react-grid-layout';
 import { toast } from 'sonner';
 import {
@@ -140,10 +147,24 @@ export function ResumeCanvas() {
     });
   };
 
+  const handleCanvasContextMenu = (e: ReactMouseEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const store = useResumeStore.getState();
+    const hasOpenDialog =
+      store.isHelpOpen ||
+      store.isLinkDialogOpen ||
+      store.isPictureDialogOpen ||
+      store.pendingTemplateId !== null;
+    if (hasOpenDialog || store.isPrintView) return;
+
+    store.toggleLayoutMode();
+  };
+
   return (
     <div
       ref={canvasViewportRef}
       className="flex min-h-screen w-full overflow-x-auto px-3 pt-28 pb-24 sm:px-8"
+      onContextMenu={handleCanvasContextMenu}
       onClick={() => {
         if (selectedId) selectCell(null);
       }}
@@ -455,7 +476,7 @@ export function ResumeCanvas() {
                             <button
                               type="button"
                               aria-label="排版微调此模块"
-                              title="进入排版模式调整位置与宽高 (Alt+L)"
+                              title="进入排版模式调整位置与宽高（也可在画布点击鼠标右键切换）"
                               onClick={() => toggleLayoutMode(true)}
                               className="flex h-6 w-6 items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none"
                             >
