@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
+import { PrintResume } from '../components/resume/PrintResume';
 import { useResumeStore } from '../store/useResumeStore';
 import { getTemplateLayout } from '../data/themes';
 import { prepareLayout } from '../lib/storage';
@@ -18,6 +19,7 @@ describe('App - 工作台与打印视图集成测试', () => {
       templateNum: 1,
       themeColor: '#468CD4',
       zoom: 1,
+      storageSaveFailed: false,
       isPrintView: false,
       autoTriggerPrint: false,
       isHelpOpen: false,
@@ -117,5 +119,62 @@ describe('App - 工作台与打印视图集成测试', () => {
     fireEvent.change(urlInput, { target: { value: 'github.com/splend21' } });
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByText(/https:\/\/github\.com\/splend21/)).toBeInTheDocument();
+  });
+
+  it('新建模块后打字编辑会记入撤销历史，按一次 Ctrl+Z 仅撤销文字而不删掉模块', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'MD' }));
+    const initialCount = useResumeStore.getState().layout.length;
+
+    fireEvent.click(screen.getByRole('button', { name: '新增内容模块' }));
+    expect(useResumeStore.getState().layout).toHaveLength(initialCount + 1);
+
+    const textarea = screen.getByLabelText('编辑 Markdown 单元格内容');
+    fireEvent.change(textarea, { target: { value: '第一次输入的项目经历' } });
+    fireEvent.change(textarea, { target: { value: '第一次输入的项目经历（继续补充）' } });
+    fireEvent.keyDown(textarea, { key: 'Enter' });
+
+    // 按一次 Ctrl+Z 只撤销打字，新模块本身仍保留
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+    expect(useResumeStore.getState().layout).toHaveLength(initialCount + 1);
+    const addedItem = useResumeStore.getState().layout[initialCount];
+    expect(addedItem.value).toBe('新模块内容');
+
+    // 再按一次 Ctrl+Z 才撤销新增模块
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+    expect(useResumeStore.getState().layout).toHaveLength(initialCount);
+  });
+
+  it('localStorage 写入失败时状态栏明确提示未保存告警', () => {
+    render(<App />);
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Quota exceeded', 'QuotaExceededError');
+    });
+    try {
+      fireEvent.click(screen.getByRole('button', { name: '新增内容模块' }));
+      expect(screen.getByText('未保存（请导出 JSON）')).toBeInTheDocument();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('PrintResume 支持多页渲染并在 ?print=1 直达模式下隐藏预览顶栏', () => {
+    useResumeStore.setState({
+      layout: [
+        { i: 'item_0', x: 0, y: 0, w: 24, h: 2, value: '# 第一页标题', origin: '<section><h1>第一页标题</h1></section>' },
+        { i: 'item_1', x: 0, y: 45, w: 24, h: 2, value: '## 第二页内容', origin: '<section><h2>第二页内容</h2></section>' },
+      ],
+      isPrintView: true,
+    });
+
+    const { rerender } = render(<PrintResume isDirectPrintQuery={false} />);
+    expect(screen.getByText('A4 分页打印预览')).toBeInTheDocument();
+    expect(screen.getByText('第 1 / 2 页')).toBeInTheDocument();
+    expect(screen.getByText('第 2 / 2 页')).toBeInTheDocument();
+
+    rerender(<PrintResume isDirectPrintQuery={true} />);
+    expect(screen.queryByText('A4 分页打印预览')).toBeNull();
+    expect(screen.getByText('第一页标题')).toBeInTheDocument();
+    expect(screen.getByText('第二页内容')).toBeInTheDocument();
   });
 });

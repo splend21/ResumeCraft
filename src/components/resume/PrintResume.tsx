@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import GridLayout from 'react-grid-layout';
 import { ArrowLeft, Printer } from 'lucide-react';
 import {
@@ -11,15 +11,10 @@ import {
   GRID_MARGIN,
   GRID_ROW_HEIGHT_PX,
   GRID_WIDTH_PX,
-  PAGE_HEIGHT_MM,
-  PAGE_WIDTH_MM,
-  PX_PER_MM,
   splitLayoutByPage,
 } from '../../lib/pagination';
+import { A4_HEIGHT_PX, A4_WIDTH_PX, useA4ViewportScale } from '../../lib/useA4ViewportScale';
 import { useResumeStore } from '../../store/useResumeStore';
-
-const A4_WIDTH_PX = PAGE_WIDTH_MM * PX_PER_MM;
-const A4_HEIGHT_PX = PAGE_HEIGHT_MM * PX_PER_MM;
 
 interface PrintResumeProps {
   /** 是否通过 ?print=1 直达（无头测试/脚本打印时隐藏预览顶栏） */
@@ -41,21 +36,7 @@ export function PrintResume({ isDirectPrintQuery }: PrintResumeProps) {
 
   const pages = useMemo(() => splitLayoutByPage(layout), [layout]);
 
-  const [viewportWidth, setViewportWidth] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth : 1440,
-  );
-
-  useEffect(() => {
-    if (isDirectPrintQuery) return;
-    const onResize = () => setViewportWidth(window.innerWidth);
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, [isDirectPrintQuery]);
-
-  const previewScale =
-    !isDirectPrintQuery && viewportWidth < A4_WIDTH_PX + 32
-      ? Math.max(0.42, Number(((viewportWidth - 24) / A4_WIDTH_PX).toFixed(3)))
-      : 1;
+  const previewScale = useA4ViewportScale(!isDirectPrintQuery);
 
   useEffect(() => {
     if (!autoTriggerPrint) return;

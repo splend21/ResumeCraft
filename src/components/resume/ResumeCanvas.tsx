@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import GridLayout, { type Layout } from 'react-grid-layout';
 import { toast } from 'sonner';
 import {
@@ -24,13 +24,11 @@ import {
   PAGE_PADDING_MM,
   PAGE_PADDING_X_MM,
   PAGE_WIDTH_MM,
-  PX_PER_MM,
 } from '../../lib/pagination';
+import { A4_WIDTH_PX, useA4ViewportScale } from '../../lib/useA4ViewportScale';
 import { cn } from '../../lib/cn';
 import { useResumeStore } from '../../store/useResumeStore';
 import { ResumeCellContent } from './ResumeCellContent';
-
-const A4_WIDTH_PX = PAGE_WIDTH_MM * PX_PER_MM; // ≈ 793.7px
 
 export function ResumeCanvas() {
   const layout = useResumeStore((s) => s.layout);
@@ -56,15 +54,10 @@ export function ResumeCanvas() {
   const scaledPaperRef = useRef<HTMLDivElement>(null);
   const [paperHeight, setPaperHeight] = useState<number | null>(null);
 
-  // 视口宽度小于 A4 纸张时自动按比例缩放适配，确保窄屏与移动端也能完整浏览整页简历
-  const [viewportWidth, setViewportWidth] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth : 1440,
-  );
-
-  useEffect(() => {
-    const onResize = () => setViewportWidth(window.innerWidth);
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+  const responsiveFitScale = useA4ViewportScale(true);
+  const handleFinishEdit = useCallback(() => selectCell(null), [selectCell]);
+  const handleNotifyError = useCallback((msg: string) => {
+    toast.error(msg);
   }, []);
 
   // 同步测量缩放前的纸张高度，避免放大裁剪或缩小后底部产生大段空白
@@ -96,10 +89,6 @@ export function ResumeCanvas() {
     return () => el.removeEventListener('wheel', onWheel);
   }, []);
 
-  const responsiveFitScale =
-    viewportWidth < A4_WIDTH_PX + 32
-      ? Math.max(0.42, (viewportWidth - 24) / A4_WIDTH_PX)
-      : 1;
   const effectiveScale = Number((zoom * responsiveFitScale).toFixed(3));
 
   const selectedItem = useMemo(
@@ -111,7 +100,7 @@ export function ResumeCanvas() {
   useEffect(() => {
     if (!recentlyAddedId) return;
     const el = document.getElementById(recentlyAddedId);
-    if (el) {
+    if (el && typeof el.scrollIntoView === 'function') {
       el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
     clearRecentlyAdded();
@@ -401,8 +390,8 @@ export function ResumeCanvas() {
                           isSelected={isSelected}
                           isLayoutMode={isLayoutMode}
                           onCommitContent={updateCellContent}
-                          onFinishEdit={() => selectCell(null)}
-                          onNotifyError={(msg) => toast.error(msg)}
+                          onFinishEdit={handleFinishEdit}
+                          onNotifyError={handleNotifyError}
                         />
 
                         {/* 排版模式选中时显示清晰坐标尺寸角标 */}
