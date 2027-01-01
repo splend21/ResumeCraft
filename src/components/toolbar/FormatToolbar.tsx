@@ -274,6 +274,8 @@ export function FormatToolbar() {
         <Link2 className="h-4 w-4" aria-hidden="true" />
       </ToolbarButton>
 
+      <div className="mx-1 h-4 w-px bg-slate-200/90" />
+
       {/* 水平 & 垂直对齐 */}
       <AlignPopover
         disabled={disabled}
@@ -300,7 +302,7 @@ export function FormatToolbar() {
         <ImagePlus className="h-4 w-4" aria-hidden="true" />
       </ToolbarButton>
 
-      <div className="mx-1 h-4 w-px bg-slate-200" />
+      <div className="mx-1 h-4 w-px bg-slate-200/90" />
 
       {/* 复制当前模块 */}
       <ToolbarButton
@@ -314,14 +316,14 @@ export function FormatToolbar() {
         <Copy className="h-3.5 w-3.5" aria-hidden="true" />
       </ToolbarButton>
 
-      {/* 删除当前模块 */}
+      {/* 删除当前模块（禁用态保持中性灰避免突兀，激活后呈现玫瑰红警示） */}
       <ToolbarButton
         tooltip="删除当前模块"
         disabled={disabled}
         disabledReason={disabledReason}
         preserveSelection
         onClick={handleRemove}
-        className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+        className={disabled ? undefined : 'text-rose-600 hover:bg-rose-50 hover:text-rose-700'}
       >
         <Trash2 className="h-4 w-4" aria-hidden="true" />
       </ToolbarButton>

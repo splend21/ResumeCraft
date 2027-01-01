@@ -20,7 +20,7 @@ export function ModeSwitch() {
 
   return (
     <div
-      className="inline-flex h-8 shrink-0 items-center rounded-lg border border-slate-200/90 bg-slate-100/80 p-0.5"
+      className="inline-flex h-8 shrink-0 items-center rounded-lg bg-slate-100/90 p-0.5"
       onClick={(e) => e.stopPropagation()}
       role="group"
       aria-label="编辑模式切换"
@@ -30,13 +30,19 @@ export function ModeSwitch() {
         aria-pressed={mode === 'normal'}
         onClick={() => handleSwitch('normal')}
         className={cn(
-          'inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none sm:px-2',
+          'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-[6px] px-2.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none',
           mode === 'normal'
-            ? 'bg-white text-slate-900 shadow-xs'
-            : 'text-slate-600 hover:text-slate-900',
+            ? 'bg-white text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.06)]'
+            : 'text-slate-500 hover:text-slate-900',
         )}
       >
-        <Eye className="hidden h-3.5 w-3.5 sm:inline" aria-hidden="true" />
+        <Eye
+          className={cn(
+            'hidden h-3.5 w-3.5 sm:inline',
+            mode === 'normal' ? 'text-slate-700' : 'text-slate-400',
+          )}
+          aria-hidden="true"
+        />
         <span>可视化</span>
       </button>
 
@@ -45,13 +51,19 @@ export function ModeSwitch() {
         aria-pressed={mode === 'markdown'}
         onClick={() => handleSwitch('markdown')}
         className={cn(
-          'inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none sm:px-2',
+          'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-[6px] px-2.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none',
           mode === 'markdown'
-            ? 'bg-white text-slate-900 shadow-xs'
-            : 'text-slate-600 hover:text-slate-900',
+            ? 'bg-white text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.06)]'
+            : 'text-slate-500 hover:text-slate-900',
         )}
       >
-        <Code2 className="hidden h-3.5 w-3.5 sm:inline" aria-hidden="true" />
+        <Code2
+          className={cn(
+            'hidden h-3.5 w-3.5 sm:inline',
+            mode === 'markdown' ? 'text-slate-700' : 'text-slate-400',
+          )}
+          aria-hidden="true"
+        />
         <span>MD</span>
       </button>
     </div>

@@ -5,13 +5,10 @@ import {
   FileCode2,
   FileJson,
   FolderOpen,
-  HelpCircle,
-  Maximize2,
-  Minimize2,
   Printer,
   Upload,
 } from 'lucide-react';
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useRef, type ChangeEvent } from 'react';
 import { toast } from 'sonner';
 import {
   downloadTextFile,
@@ -22,33 +19,11 @@ import { useResumeStore } from '../../store/useResumeStore';
 
 export function FileMenu() {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const layout = useResumeStore((s) => s.layout);
   const mode = useResumeStore((s) => s.mode);
   const importResumeData = useResumeStore((s) => s.importResumeData);
   const triggerPdfExport = useResumeStore((s) => s.triggerPdfExport);
-  const setHelpOpen = useResumeStore((s) => s.setHelpOpen);
-
-  useEffect(() => {
-    const syncFullscreen = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
-    };
-    document.addEventListener('fullscreenchange', syncFullscreen);
-    return () => document.removeEventListener('fullscreenchange', syncFullscreen);
-  }, []);
-
-  const handleToggleFullscreen = async () => {
-    try {
-      if (!document.fullscreenElement) {
-        await document.documentElement.requestFullscreen();
-      } else {
-        await document.exitFullscreen();
-      }
-    } catch {
-      toast.error('当前浏览器环境不支持全屏切换');
-    }
-  };
 
   const handleSaveJson = () => {
     const now = new Date();
@@ -103,11 +78,11 @@ export function FileMenu() {
           <button
             type="button"
             aria-label="导入导出"
-            className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200/90 bg-white px-2 text-xs font-medium text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 sm:gap-1.5 sm:px-2.5"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 text-xs font-medium text-white shadow-xs transition-colors transition-transform hover:bg-slate-800 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 focus-visible:ring-offset-1 sm:px-3"
           >
-            <FolderOpen className="h-3.5 w-3.5 text-slate-500" />
+            <FolderOpen className="h-3.5 w-3.5 text-slate-200" aria-hidden="true" />
             <span className="hidden sm:inline">导入导出</span>
-            <ChevronDown className="h-3 w-3 text-slate-400" />
+            <ChevronDown className="h-3 w-3 text-slate-300" aria-hidden="true" />
           </button>
         </DropdownMenu.Trigger>
 
@@ -158,30 +133,8 @@ export function FileMenu() {
 
             <DropdownMenu.Separator className="my-1 h-px bg-slate-100" />
 
-            <DropdownMenu.Item
-              onSelect={handleToggleFullscreen}
-              className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs text-slate-700 outline-none hover:bg-slate-100 focus:bg-slate-100"
-            >
-              {isFullscreen ? (
-                <Minimize2 className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-              ) : (
-                <Maximize2 className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-              )}
-              <span>{isFullscreen ? '退出全屏' : '全屏专注模式'}</span>
-            </DropdownMenu.Item>
-
-            <DropdownMenu.Item
-              onSelect={() => setHelpOpen(true)}
-              className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs text-slate-700 outline-none hover:bg-slate-100 focus:bg-slate-100"
-            >
-              <HelpCircle className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-              <span>使用帮助与快捷键</span>
-            </DropdownMenu.Item>
-
-            <DropdownMenu.Separator className="my-1 h-px bg-slate-100" />
-
             <div className="flex items-center gap-1.5 px-2.5 py-1 text-[10px] text-slate-400">
-              <FileJson className="h-3 w-3" />
+              <FileJson className="h-3 w-3" aria-hidden="true" />
               <span>标准 JSON 格式，随时本地备份</span>
             </div>
           </DropdownMenu.Content>

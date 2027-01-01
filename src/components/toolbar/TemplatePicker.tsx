@@ -86,24 +86,25 @@ export function TemplatePicker() {
       <Popover.Trigger asChild>
         <button
           type="button"
+          aria-label="选择简历模板"
           onClick={(e) => e.stopPropagation()}
           className={cn(
-            'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-slate-200/90 bg-white px-2 text-xs font-medium whitespace-nowrap text-slate-700 sm:px-2.5',
-            'shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-950',
+            'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium whitespace-nowrap text-slate-600',
+            'transition-colors hover:bg-slate-100 hover:text-slate-950 active:scale-[0.98]',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50',
           )}
         >
-          <LayoutTemplate className="h-3.5 w-3.5 text-slate-500" />
+          <LayoutTemplate className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
           <span className="max-w-[76px] truncate">
             {activeTemplate.id === 0 ? '自定义' : `模板 ${activeTemplate.id}`}
           </span>
-          <ChevronDown className="h-3 w-3 text-slate-400" />
+          <ChevronDown className="h-3 w-3 text-slate-400" aria-hidden="true" />
         </button>
       </Popover.Trigger>
 
       <Popover.Portal>
         <Popover.Content
-          align="start"
+          align="end"
           sideOffset={8}
           onClick={(e) => e.stopPropagation()}
           className="ui-popover-motion z-[900] w-80 rounded-xl border border-slate-200/90 bg-white p-2 shadow-xl shadow-slate-900/10"

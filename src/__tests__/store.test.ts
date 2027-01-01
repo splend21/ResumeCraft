@@ -145,4 +145,19 @@ describe('useResumeStore - 状态管理与撤销重做', () => {
     useResumeStore.getState().undo();
     expect(useResumeStore.getState().layout[0]).toMatchObject({ w: 10, h: 2 });
   });
+
+  it('addGridItem 支持按预设类型插入章节标题、分割线与照片框并同步双模式内容', () => {
+    const secRes = useResumeStore.getState().addGridItem('section');
+    expect(secRes.ok).toBe(true);
+    const sectionItem = useResumeStore.getState().layout.find((i) => i.i === secRes.id);
+    expect(sectionItem?.value).toBe('> ## `新章节标题`');
+    expect(sectionItem?.origin).toContain('<blockquote>');
+    expect(sectionItem?.origin).toContain('<h2><code>新章节标题</code></h2>');
+
+    const avatarRes = useResumeStore.getState().addGridItem('avatar');
+    expect(avatarRes.ok).toBe(true);
+    const avatarItem = useResumeStore.getState().layout.find((i) => i.i === avatarRes.id);
+    expect(avatarItem).toMatchObject({ x: 20, w: 4, h: 6 });
+    expect(avatarItem?.origin).toContain('<img');
+  });
 });

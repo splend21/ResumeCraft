@@ -24,6 +24,8 @@ function cloneLayout(layout: ResumeItem[]): ResumeItem[] {
   return layout.map((item) => ({ ...item }));
 }
 
+export type ModulePresetKind = 'text' | 'section' | 'bullet' | 'divider' | 'avatar';
+
 export interface ResumeStoreState {
   layout: ResumeItem[];
   nextCount: number;
@@ -64,7 +66,7 @@ export interface ResumeStoreState {
   updateGridPositions: (gridLayout: Layout[]) => void;
   nudgeSelectedItem: (dx: number, dy: number) => void;
   resizeSelectedItem: (dw: number, dh: number) => void;
-  addGridItem: () => { ok: boolean; error?: string; id?: string };
+  addGridItem: (preset?: ModulePresetKind) => { ok: boolean; error?: string; id?: string };
   duplicateSelectedItem: () => { ok: boolean; error?: string; id?: string };
   removeSelectedItem: () => void;
   clearRecentlyAdded: () => void;
@@ -292,7 +294,7 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
       commitLayout(nextLayout, { recordHistory: true });
     },
 
-    addGridItem: () => {
+    addGridItem: (preset = 'text') => {
       const { layout, nextCount } = get();
       if (layout.length >= ITEM_MAX_NUMS) {
         return { ok: false, error: `最多支持 ${ITEM_MAX_NUMS} 个网格模块` };
@@ -300,16 +302,54 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
 
       const maxY = layout.reduce((acc, item) => Math.max(acc, item.y + item.h), 0);
       const id = `item${MARK}${nextCount}`;
+
+      const presetConfigs: Record<
+        ModulePresetKind,
+        { x: number; w: number; h: number; value: string }
+      > = {
+        text: {
+          x: 0,
+          w: ADD_DEFAULT_WIDTH,
+          h: ADD_DEFAULT_HEIGHT,
+          value: '新模块内容',
+        },
+        section: {
+          x: 0,
+          w: 24,
+          h: 1,
+          value: '> ## `新章节标题`',
+        },
+        bullet: {
+          x: 0,
+          w: 24,
+          h: 1,
+          value: '- 在此处补充核心职责与量化成果',
+        },
+        divider: {
+          x: 0,
+          w: 24,
+          h: 1,
+          value: '`---`[+C]',
+        },
+        avatar: {
+          x: 20,
+          w: 4,
+          h: 6,
+          value: '![avatar](./avatars/avatar-1.svg)',
+        },
+      };
+
+      const cfg = presetConfigs[preset];
       const newItem: ResumeItem = {
         i: id,
-        x: 0,
+        x: cfg.x,
         y: maxY,
-        w: ADD_DEFAULT_WIDTH,
-        h: ADD_DEFAULT_HEIGHT,
+        w: cfg.w,
+        h: cfg.h,
         moved: false,
         static: false,
-        value: '新模块内容',
-        origin: '<section><p>新模块内容</p></section>',
+        value: cfg.value,
+        origin: markdownToOriginHtml(cfg.value),
       };
 
       const nextLayout = [...layout, newItem];
