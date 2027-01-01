@@ -39,14 +39,8 @@ export const TEMPLATE_PRESETS: TemplatePreset[] = [
   },
 ];
 
-export const TEMPLATES_BY_ID: Record<number, ResumeItem[]> = {
-  0: THEME_0_LAYOUT,
-  1: THEME_1_LAYOUT,
-  2: THEME_2_LAYOUT,
-  3: THEME_3_LAYOUT,
-};
-
 export function getTemplateLayout(templateId: number): ResumeItem[] {
-  const layout = TEMPLATES_BY_ID[templateId] ?? THEME_1_LAYOUT;
+  const preset = TEMPLATE_PRESETS.find((t) => t.id === templateId);
+  const layout = preset ? preset.layout : THEME_1_LAYOUT;
   return layout.map((item) => ({ ...item }));
 }

@@ -27,8 +27,6 @@ export const COLOR_PRESETS: ColorPreset[] = [
   { name: '翡翠森林绿', hex: '#15803D' },
 ];
 
-export const ZOOM_LEVELS = [0.75, 0.85, 0.95, 1, 1.1, 1.25] as const;
-
 export const HELP_TIPS = [
   {
     title: '本地自动保存与备份',
