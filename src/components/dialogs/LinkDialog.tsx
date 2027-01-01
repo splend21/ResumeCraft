@@ -9,6 +9,7 @@ import { useResumeStore } from '../../store/useResumeStore';
 export function LinkDialog() {
   const isOpen = useResumeStore((s) => s.isLinkDialogOpen);
   const linkSelectedText = useResumeStore((s) => s.linkSelectedText);
+  const linkSelectionRange = useResumeStore((s) => s.linkSelectionRange);
   const selectedId = useResumeStore((s) => s.selectedId);
   const layout = useResumeStore((s) => s.layout);
   const mode = useResumeStore((s) => s.mode);
@@ -70,7 +71,7 @@ export function LinkDialog() {
     }
 
     const currentContent = mode === 'markdown' ? item.value : item.origin;
-    const res = applyLink(currentContent, mode, label, url);
+    const res = applyLink(currentContent, mode, label, url, linkSelectionRange);
     if (res.error) {
       setUrlError(res.error);
       urlInputRef.current?.focus();

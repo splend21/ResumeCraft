@@ -8,6 +8,7 @@ import {
 } from '../data/constants';
 import { getTemplateLayout } from '../data/themes';
 import { markdownToOriginHtml, originHtmlToMarkdown } from '../lib/markdown';
+import type { TextSelectionRange } from '../lib/selection';
 import {
   loadInitialStorage,
   prepareLayout,
@@ -22,6 +23,40 @@ const MAX_HISTORY = 50;
 
 function cloneLayout(layout: ResumeItem[]): ResumeItem[] {
   return layout.map((item) => ({ ...item }));
+}
+
+function rectsOverlap(a: ResumeItem, b: ResumeItem): boolean {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+/**
+ * 将与指定移动/新插入模块碰撞的其他模块一次性向下推开，
+ * 保证写入 Store 的布局本身无重叠，避免 react-grid-layout 二次回调压入重复撤销记录
+ */
+function resolveGridCollisions(layout: ResumeItem[], anchorId: string): ResumeItem[] {
+  const items = cloneLayout(layout);
+  const byId = new Map(items.map((item) => [item.i, item]));
+  const queue: string[] = [anchorId];
+  let guard = items.length * items.length + 16;
+
+  while (queue.length > 0 && guard-- > 0) {
+    const currentId = queue.shift()!;
+    const mover = byId.get(currentId);
+    if (!mover) continue;
+
+    for (const other of items) {
+      if (other.i === mover.i) continue;
+      if (rectsOverlap(mover, other)) {
+        const nextY = mover.y + mover.h;
+        if (other.y < nextY) {
+          other.y = nextY;
+          queue.push(other.i);
+        }
+      }
+    }
+  }
+
+  return items;
 }
 
 export type ModulePresetKind = 'text' | 'section' | 'bullet' | 'divider' | 'avatar';
@@ -42,6 +77,8 @@ export interface ResumeStoreState {
   /** 新建网格后用于通知画布自动滚动并聚焦 */
   recentlyAddedId: string | null;
   lastSavedAt: number;
+  /** 最近一次写入 localStorage 是否因配额溢出或权限被拒而失败 */
+  storageSaveFailed: boolean;
 
   // 撤销 / 重做历史栈
   past: ResumeItem[][];
@@ -51,6 +88,7 @@ export interface ResumeStoreState {
   isHelpOpen: boolean;
   isLinkDialogOpen: boolean;
   linkSelectedText: string;
+  linkSelectionRange: TextSelectionRange | null;
   isPictureDialogOpen: boolean;
   pendingTemplateId: number | null;
 
@@ -89,7 +127,7 @@ export interface ResumeStoreState {
 
   // 弹窗控制
   setHelpOpen: (open: boolean) => void;
-  openLinkDialog: (selectedText: string) => void;
+  openLinkDialog: (selectedText: string, selectionRange?: TextSelectionRange | null) => void;
   closeLinkDialog: () => void;
   setPictureDialogOpen: (open: boolean) => void;
 }
@@ -103,10 +141,11 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
   ) => {
     const { recordHistory = true, extra = {} } = options;
     const current = get().layout;
-    saveLayoutToStorage(nextLayout);
+    const saved = saveLayoutToStorage(nextLayout);
     set((state) => ({
       layout: nextLayout,
-      lastSavedAt: Date.now(),
+      lastSavedAt: saved ? Date.now() : state.lastSavedAt,
+      storageSaveFailed: !saved,
       past: recordHistory ? [...state.past.slice(-(MAX_HISTORY - 1)), cloneLayout(current)] : state.past,
       future: recordHistory ? [] : state.future,
       ...extra,
@@ -126,6 +165,7 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
     autoTriggerPrint: false,
     recentlyAddedId: null,
     lastSavedAt: Date.now(),
+    storageSaveFailed: false,
 
     past: [],
     future: [],
@@ -133,6 +173,7 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
     isHelpOpen: false,
     isLinkDialogOpen: false,
     linkSelectedText: '',
+    linkSelectionRange: null,
     isPictureDialogOpen: false,
     pendingTemplateId: null,
 
@@ -180,14 +221,15 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
         };
       });
 
+      let saved = true;
       if (reconciled) {
-        saveLayoutToStorage(nextLayout);
+        saved = saveLayoutToStorage(nextLayout);
       }
 
       set({
         mode: nextMode,
         selectedId: null,
-        ...(reconciled ? { layout: nextLayout } : {}),
+        ...(reconciled ? { layout: nextLayout, storageSaveFailed: !saved } : {}),
       });
     },
 
@@ -272,10 +314,10 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
       const nextY = Math.max(0, target.y + dy);
       if (nextX === target.x && nextY === target.y) return;
 
-      const nextLayout = layout.map((item) =>
+      const movedLayout = layout.map((item) =>
         item.i === selectedId ? { ...item, x: nextX, y: nextY } : item,
       );
-      commitLayout(nextLayout, { recordHistory: true });
+      commitLayout(resolveGridCollisions(movedLayout, selectedId), { recordHistory: true });
     },
 
     resizeSelectedItem: (dw, dh) => {
@@ -288,10 +330,10 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
       const nextH = Math.max(1, target.h + dh);
       if (nextW === target.w && nextH === target.h) return;
 
-      const nextLayout = layout.map((item) =>
+      const resizedLayout = layout.map((item) =>
         item.i === selectedId ? { ...item, w: nextW, h: nextH } : item,
       );
-      commitLayout(nextLayout, { recordHistory: true });
+      commitLayout(resolveGridCollisions(resizedLayout, selectedId), { recordHistory: true });
     },
 
     addGridItem: (preset = 'text') => {
@@ -384,7 +426,7 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
         i: id,
         y: source.y + source.h,
       };
-      const nextLayout = [...layout, copy];
+      const nextLayout = resolveGridCollisions([...layout, copy], id);
       commitLayout(nextLayout, {
         recordHistory: true,
         extra: {
@@ -454,28 +496,30 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
       const { past, layout, future } = get();
       if (past.length === 0) return;
       const previous = past[past.length - 1];
-      saveLayoutToStorage(previous);
-      set({
+      const saved = saveLayoutToStorage(previous);
+      set((state) => ({
         layout: previous,
         past: past.slice(0, -1),
         future: [cloneLayout(layout), ...future].slice(0, MAX_HISTORY),
         selectedId: null,
-        lastSavedAt: Date.now(),
-      });
+        lastSavedAt: saved ? Date.now() : state.lastSavedAt,
+        storageSaveFailed: !saved,
+      }));
     },
 
     redo: () => {
       const { future, layout, past } = get();
       if (future.length === 0) return;
       const next = future[0];
-      saveLayoutToStorage(next);
-      set({
+      const saved = saveLayoutToStorage(next);
+      set((state) => ({
         layout: next,
         future: future.slice(1),
         past: [...past, cloneLayout(layout)].slice(-MAX_HISTORY),
         selectedId: null,
-        lastSavedAt: Date.now(),
-      });
+        lastSavedAt: saved ? Date.now() : state.lastSavedAt,
+        storageSaveFailed: !saved,
+      }));
     },
 
     enterPrintPreview: () =>
@@ -510,16 +554,18 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
 
     setHelpOpen: (open) => set({ isHelpOpen: open }),
 
-    openLinkDialog: (selectedText) =>
+    openLinkDialog: (selectedText, selectionRange = null) =>
       set({
         isLinkDialogOpen: true,
         linkSelectedText: selectedText,
+        linkSelectionRange: selectionRange,
       }),
 
     closeLinkDialog: () =>
       set({
         isLinkDialogOpen: false,
         linkSelectedText: '',
+        linkSelectionRange: null,
       }),
 
     setPictureDialogOpen: (open) => set({ isPictureDialogOpen: open }),

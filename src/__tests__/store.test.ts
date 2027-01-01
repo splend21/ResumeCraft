@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { STORAGE_MARKDOWN_MODE, STORAGE_TEMPLATE_NUM, STORAGE_THEME_COLOR } from '../data/constants';
 import { useResumeStore } from '../store/useResumeStore';
 
@@ -159,5 +159,45 @@ describe('useResumeStore - 状态管理与撤销重做', () => {
     const avatarItem = useResumeStore.getState().layout.find((i) => i.i === avatarRes.id);
     expect(avatarItem).toMatchObject({ x: 20, w: 4, h: 6 });
     expect(avatarItem?.origin).toContain('<img');
+  });
+
+  it('复制模块与键盘下移自动推开碰撞块避免重叠，且一次 undo 完整还原', () => {
+    useResumeStore.setState({
+      layout: [
+        { i: 'item_0', x: 0, y: 0, w: 12, h: 2, value: '顶部块', origin: '<section><p>顶部块</p></section>' },
+        { i: 'item_1', x: 0, y: 2, w: 12, h: 1, value: '下方块', origin: '<section><p>下方块</p></section>' },
+      ],
+      nextCount: 2,
+      selectedId: 'item_0',
+      past: [],
+      future: [],
+    });
+
+    const dup = useResumeStore.getState().duplicateSelectedItem();
+    expect(dup.ok).toBe(true);
+    const afterDup = useResumeStore.getState().layout;
+    const copy = afterDup.find((i) => i.i === dup.id)!;
+    const pushed = afterDup.find((i) => i.i === 'item_1')!;
+    // 副本在 y=2, h=2，原本在 y=2 的 item_1 被自动推到 y=4，零重叠
+    expect(copy.y).toBe(2);
+    expect(pushed.y).toBe(4);
+    expect(useResumeStore.getState().past).toHaveLength(1);
+
+    useResumeStore.getState().undo();
+    expect(useResumeStore.getState().layout).toHaveLength(2);
+    expect(useResumeStore.getState().layout.find((i) => i.i === 'item_1')?.y).toBe(2);
+  });
+
+  it('localStorage 写入抛出异常时标记 storageSaveFailed，恢复可写后自动清除', () => {
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Quota exceeded', 'QuotaExceededError');
+    });
+
+    useResumeStore.getState().addGridItem();
+    expect(useResumeStore.getState().storageSaveFailed).toBe(true);
+
+    spy.mockRestore();
+    useResumeStore.getState().addGridItem();
+    expect(useResumeStore.getState().storageSaveFailed).toBe(false);
   });
 });

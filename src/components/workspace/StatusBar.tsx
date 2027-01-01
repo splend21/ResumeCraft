@@ -1,5 +1,6 @@
-import { CheckCircle2, Layers, Minus, Plus, RotateCcw } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Layers, Minus, Plus, RotateCcw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { cn } from '../../lib/cn';
 import { calcPageCount } from '../../lib/pagination';
 import { useResumeStore } from '../../store/useResumeStore';
@@ -10,20 +11,30 @@ export function StatusBar() {
   const selectedId = useResumeStore((s) => s.selectedId);
   const isLayoutMode = useResumeStore((s) => s.isLayoutMode);
   const lastSavedAt = useResumeStore((s) => s.lastSavedAt);
+  const storageSaveFailed = useResumeStore((s) => s.storageSaveFailed);
   const setZoom = useResumeStore((s) => s.setZoom);
 
   const [justSaved, setJustSaved] = useState(false);
   const initialMountRef = useRef(true);
+  const prevFailedRef = useRef(false);
 
   useEffect(() => {
     if (initialMountRef.current) {
       initialMountRef.current = false;
       return;
     }
+    if (storageSaveFailed) return;
     setJustSaved(true);
     const timer = window.setTimeout(() => setJustSaved(false), 900);
     return () => window.clearTimeout(timer);
-  }, [lastSavedAt]);
+  }, [lastSavedAt, storageSaveFailed]);
+
+  useEffect(() => {
+    if (storageSaveFailed && !prevFailedRef.current) {
+      toast.error('本地存储空间不足或已被浏览器禁用，请立即通过「导入导出」保存 JSON 备份');
+    }
+    prevFailedRef.current = storageSaveFailed;
+  }, [storageSaveFailed]);
 
   const pageCount = useMemo(() => calcPageCount(layout), [layout]);
 
@@ -38,24 +49,35 @@ export function StatusBar() {
       onClick={(e) => e.stopPropagation()}
       className="no-print fixed right-4 bottom-4 z-[450] flex items-center gap-2.5 rounded-full border border-slate-200/90 bg-white/92 px-3.5 py-1.5 text-xs text-slate-600 shadow-lg shadow-slate-900/8 backdrop-blur-md"
     >
-      {/* 自动保存指示（保存触发时提供轻量视觉脉冲与礼貌读屏播报） */}
-      <div
-        role="status"
-        aria-live="polite"
-        className={cn(
-          'flex items-center gap-1.5 transition-colors duration-200',
-          justSaved ? 'text-emerald-600' : 'text-emerald-700',
-        )}
-      >
-        <CheckCircle2
+      {/* 自动保存指示（存储失败时明确告警，不再误报已保存） */}
+      {storageSaveFailed ? (
+        <div
+          role="alert"
+          title="本地存储写入失败（配额已满或隐私模式禁用），请尽快通过右上角「导入导出」保存 JSON 备份"
+          className="flex items-center gap-1.5 font-medium text-rose-600"
+        >
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span className="hidden sm:inline">未保存（请导出 JSON）</span>
+        </div>
+      ) : (
+        <div
+          role="status"
+          aria-live="polite"
           className={cn(
-            'h-3.5 w-3.5 transition-transform duration-200',
-            justSaved && 'scale-115',
+            'flex items-center gap-1.5 transition-colors duration-200',
+            justSaved ? 'text-emerald-600' : 'text-emerald-700',
           )}
-          aria-hidden="true"
-        />
-        <span className="hidden font-medium sm:inline">已自动保存</span>
-      </div>
+        >
+          <CheckCircle2
+            className={cn(
+              'h-3.5 w-3.5 transition-transform duration-200',
+              justSaved && 'scale-115',
+            )}
+            aria-hidden="true"
+          />
+          <span className="hidden font-medium sm:inline">已自动保存</span>
+        </div>
+      )}
 
       <div className="h-3.5 w-px bg-slate-200" />
 

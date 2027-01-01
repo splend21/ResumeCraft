@@ -24,7 +24,7 @@ import {
   toggleBlockquote,
   toggleList,
 } from '../../lib/formatters';
-import { getActiveCellSelection } from '../../lib/selection';
+import { getActiveCellSelectionRange } from '../../lib/selection';
 import { useResumeStore } from '../../store/useResumeStore';
 import type { HeadingLevel, HorizontalAlign, LineKind, VerticalAlign } from '../../types/resume';
 import { ToolbarButton } from '../ui/ToolbarButton';
@@ -87,14 +87,14 @@ export function FormatToolbar() {
 
   const handleBold = () => {
     if (!selectedItem) return;
-    const selectedText = getActiveCellSelection(selectedItem.i, mode);
-    runFormat(applyBold(activeContent, mode, selectedText));
+    const sel = getActiveCellSelectionRange(selectedItem.i, mode);
+    runFormat(applyBold(activeContent, mode, sel?.text ?? '', sel?.range));
   };
 
   const handleThemeBucket = () => {
     if (!selectedItem) return;
-    const selectedText = getActiveCellSelection(selectedItem.i, mode);
-    runFormat(applyThemeBucket(activeContent, mode, selectedText));
+    const sel = getActiveCellSelectionRange(selectedItem.i, mode);
+    runFormat(applyThemeBucket(activeContent, mode, sel?.text ?? '', sel?.range));
   };
 
   const handleList = () => {
@@ -119,8 +119,8 @@ export function FormatToolbar() {
 
   const handleOpenLink = () => {
     if (!selectedItem) return;
-    const selectedText = getActiveCellSelection(selectedItem.i, mode);
-    openLinkDialog(selectedText);
+    const sel = getActiveCellSelectionRange(selectedItem.i, mode);
+    openLinkDialog(sel?.text ?? '', sel?.range ?? null);
   };
 
   const handleDuplicate = () => {
