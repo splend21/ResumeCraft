@@ -104,7 +104,7 @@ export function TemplatePicker() {
 
       <Popover.Portal>
         <Popover.Content
-          align="end"
+          align="start"
           sideOffset={8}
           onClick={(e) => e.stopPropagation()}
           className="ui-popover-motion z-[900] w-80 rounded-xl border border-slate-200/90 bg-white p-2 shadow-xl shadow-slate-900/10"

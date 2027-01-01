@@ -73,32 +73,32 @@ export function Navbar() {
       className="no-print fixed top-0 right-0 left-0 z-[500] border-b border-slate-200/85 bg-white/95 backdrop-blur-md"
       onClick={(e) => e.stopPropagation()}
     >
-      {/* 第一层：单色瑞士极简顶栏（左品牌 + 右侧从轻到重梯度收尾至唯一主按钮） */}
+      {/* 第一层：左（品牌 + 模板 + 模式） / 右（等宽图标组 + 唯一深色主按钮） */}
       <div className="flex h-12 items-center justify-between gap-2 border-b border-slate-100/90 px-3 sm:px-4">
-        {/* 左区：精炼单行品牌 */}
-        <div className="flex shrink-0 items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-white shadow-xs">
-            <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+        {/* 左区：精炼单行品牌 + 模板选择 + 模式切换 */}
+        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-2">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-white shadow-xs">
+              <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+            </div>
+            <span className="hidden text-[15px] font-bold tracking-[-0.02em] text-slate-900 sm:inline">
+              ResumeCraft
+            </span>
           </div>
-          <span className="hidden text-[15px] font-bold tracking-[-0.02em] text-slate-900 sm:inline">
-            ResumeCraft
-          </span>
-        </div>
 
-        {/* 右区：模板 / 模式 | 预览 / 全屏 / 帮助 / GitHub | 唯一深色主按钮「导入导出」 */}
-        <div className="flex min-w-0 items-center justify-end gap-1">
+          <div className="hidden h-4 w-px bg-slate-200/85 sm:block" />
           <TemplatePicker />
           <ModeSwitch />
+        </div>
 
-          <div className="mx-1 hidden h-3.5 w-px bg-slate-200/85 sm:block" />
-
+        {/* 右区：预览 / 全屏 / 帮助 / Github 纯图标组 + 唯一深色主按钮「导入导出」 */}
+        <div className="flex shrink-0 items-center justify-end gap-1">
           <ToolbarButton
             tooltip="A4 多页分页预览"
             onClick={enterPrintPreview}
-            className="hidden h-8 rounded-lg px-2 text-slate-600 hover:bg-slate-100 hover:text-slate-950 sm:inline-flex"
+            className="hidden h-8 w-8 rounded-lg px-0 text-slate-500 hover:bg-slate-100 hover:text-slate-950 sm:inline-flex"
           >
-            <Eye className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-            <span className="hidden md:inline">预览</span>
+            <Eye className="h-4 w-4" aria-hidden="true" />
           </ToolbarButton>
 
           <ToolbarButton
@@ -128,7 +128,7 @@ export function Navbar() {
                 href={GITHUB_PROFILE_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="访问 GitHub 主页 (@splend21)"
+                aria-label="Github"
                 className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition-colors transition-transform duration-150 ease-out hover:bg-slate-100 hover:text-slate-950 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none"
               >
                 <GithubMark className="h-4 w-4" />
@@ -140,7 +140,7 @@ export function Navbar() {
                 sideOffset={6}
                 className="ui-popover-motion z-[1000] rounded-md bg-slate-900 px-2.5 py-1.5 text-[11px] font-medium text-white shadow-md select-none"
               >
-                GitHub · @splend21
+                Github
                 <Tooltip.Arrow className="fill-slate-900" />
               </Tooltip.Content>
             </Tooltip.Portal>
