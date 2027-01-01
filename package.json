@@ -10,8 +10,7 @@
     "preview": "vite preview --port 3456",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest",
-    "deploy": "./deploy.sh"
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.14",
