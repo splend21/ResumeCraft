@@ -1,0 +1,143 @@
+@import "tailwindcss";
+@import "react-grid-layout/css/styles.css";
+@import "react-resizable/css/styles.css";
+@import "./resume-content.css";
+
+@layer base {
+  :root {
+    --resume-theme-color: #468CD4;
+    --studio-bg: #eef1f5;
+    --studio-surface: #ffffff;
+    --studio-border: rgba(15, 23, 42, 0.09);
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    color: #0f172a;
+    background-color: var(--studio-bg);
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    font-family:
+      "Inter",
+      "PingFang SC",
+      "Hiragino Sans GB",
+      "Microsoft YaHei",
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      sans-serif;
+    background-color: var(--studio-bg);
+    overflow-y: scroll;
+  }
+}
+
+/* 细腻现代滚动条 */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.16);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 23, 42, 0.28);
+}
+
+/* 隐藏工具栏横向滚动条视觉轨道但保留流畅触控滑动 */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* 工作台细腻点阵纸底 */
+.studio-canvas-bg {
+  background-color: var(--studio-bg);
+  background-image: radial-gradient(rgba(15, 23, 42, 0.065) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* 24 列排版辅助网格背景（仅在开启「排版模式」时显示） */
+.layout-grid-guides {
+  background-image:
+    linear-gradient(to right, rgba(37, 99, 235, 0.075) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(37, 99, 235, 0.055) 1px, transparent 1px);
+  background-size: calc(100% / 24) 24px;
+}
+
+/* 自定义更精致的 react-grid-layout 拖拽占位符与缩放手柄 */
+.react-grid-item.react-grid-placeholder {
+  background: rgba(37, 99, 235, 0.14) !important;
+  border: 1.5px dashed rgba(37, 99, 235, 0.55) !important;
+  border-radius: 4px !important;
+  opacity: 1 !important;
+}
+
+.react-grid-item > .react-resizable-handle {
+  width: 14px !important;
+  height: 14px !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  background: none !important;
+  z-index: 20;
+}
+
+.react-grid-item > .react-resizable-handle::after {
+  content: "";
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid rgba(37, 99, 235, 0.72);
+  border-bottom: 2px solid rgba(37, 99, 235, 0.72);
+  border-bottom-right-radius: 1px;
+}
+
+/* 减少动态偏好支持 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* 打印 / 导出 PDF：严格 A4 无边距，多页由 .print-resume-page 的 break-after 分页 */
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}

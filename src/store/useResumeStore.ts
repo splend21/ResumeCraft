@@ -1,0 +1,415 @@
+import { create } from 'zustand';
+import type { Layout } from 'react-grid-layout';
+import {
+  ADD_DEFAULT_HEIGHT,
+  ADD_DEFAULT_WIDTH,
+  ITEM_MAX_NUMS,
+  MARK,
+} from '../data/constants';
+import { getTemplateLayout } from '../data/themes';
+import { markdownToOriginHtml } from '../lib/markdown';
+import {
+  loadInitialStorage,
+  prepareLayout,
+  saveLayoutToStorage,
+  saveModeToStorage,
+  saveTemplateToStorage,
+  saveThemeColorToStorage,
+} from '../lib/storage';
+import type { EditMode, ResumeItem } from '../types/resume';
+
+const MAX_HISTORY = 50;
+
+function cloneLayout(layout: ResumeItem[]): ResumeItem[] {
+  return layout.map((item) => ({ ...item }));
+}
+
+export interface ResumeStoreState {
+  layout: ResumeItem[];
+  nextCount: number;
+  selectedId: string | null;
+  isLayoutMode: boolean;
+  mode: EditMode;
+  templateNum: number;
+  themeColor: string;
+  zoom: number;
+  /** true 时渲染分页打印视图（可通过 ?print=1 或点击预览/导出 PDF 进入） */
+  isPrintView: boolean;
+  /** 是否自动触发 window.print()（打印预览时不自动弹对话框，直接导出 PDF 时自动弹） */
+  autoTriggerPrint: boolean;
+  /** 新建网格后用于通知画布自动滚动并聚焦 */
+  recentlyAddedId: string | null;
+  lastSavedAt: number;
+
+  // 撤销 / 重做历史栈
+  past: ResumeItem[][];
+  future: ResumeItem[][];
+
+  // 弹窗状态
+  isHelpOpen: boolean;
+  isLinkDialogOpen: boolean;
+  linkSelectedText: string;
+  isPictureDialogOpen: boolean;
+  pendingTemplateId: number | null;
+
+  // 核心动作
+  selectCell: (id: string | null) => void;
+  toggleLayoutMode: (force?: boolean) => void;
+  setMode: (mode: EditMode) => void;
+  syncMarkdownToNormal: () => void;
+  setThemeColor: (color: string) => void;
+  setZoom: (zoom: number) => void;
+
+  // 布局与内容变更
+  updateCellContent: (id: string, content: string, recordHistory?: boolean) => void;
+  updateGridPositions: (gridLayout: Layout[]) => void;
+  addGridItem: () => { ok: boolean; error?: string; id?: string };
+  duplicateSelectedItem: () => { ok: boolean; error?: string; id?: string };
+  removeSelectedItem: () => void;
+  clearRecentlyAdded: () => void;
+
+  // 模板与导入
+  requestTemplateSwitch: (templateId: number) => void;
+  cancelTemplateSwitch: () => void;
+  confirmTemplateSwitch: () => void;
+  importResumeData: (data: { layout: ResumeItem[]; themeColor?: string; mode?: EditMode }) => void;
+
+  // 撤销 / 重做
+  undo: () => void;
+  redo: () => void;
+
+  // 打印与预览
+  enterPrintPreview: () => void;
+  triggerPdfExport: () => void;
+  exitPrintView: () => void;
+  enterDirectPrintMode: () => void;
+
+  // 弹窗控制
+  setHelpOpen: (open: boolean) => void;
+  openLinkDialog: (selectedText: string) => void;
+  closeLinkDialog: () => void;
+  setPictureDialogOpen: (open: boolean) => void;
+}
+
+const initial = loadInitialStorage();
+
+export const useResumeStore = create<ResumeStoreState>((set, get) => {
+  const commitLayout = (
+    nextLayout: ResumeItem[],
+    options: { recordHistory?: boolean; extra?: Partial<ResumeStoreState> } = {},
+  ) => {
+    const { recordHistory = true, extra = {} } = options;
+    const current = get().layout;
+    saveLayoutToStorage(nextLayout);
+    set((state) => ({
+      layout: nextLayout,
+      lastSavedAt: Date.now(),
+      past: recordHistory ? [...state.past.slice(-(MAX_HISTORY - 1)), cloneLayout(current)] : state.past,
+      future: recordHistory ? [] : state.future,
+      ...extra,
+    }));
+  };
+
+  return {
+    layout: initial.layout,
+    nextCount: initial.nextCount,
+    selectedId: null,
+    isLayoutMode: false,
+    mode: initial.mode,
+    templateNum: initial.templateNum,
+    themeColor: initial.themeColor,
+    zoom: 1,
+    isPrintView: false,
+    autoTriggerPrint: false,
+    recentlyAddedId: null,
+    lastSavedAt: Date.now(),
+
+    past: [],
+    future: [],
+
+    isHelpOpen: false,
+    isLinkDialogOpen: false,
+    linkSelectedText: '',
+    isPictureDialogOpen: false,
+    pendingTemplateId: null,
+
+    selectCell: (id) => set({ selectedId: id }),
+
+    toggleLayoutMode: (force) =>
+      set((state) => {
+        const next = typeof force === 'boolean' ? force : !state.isLayoutMode;
+        return {
+          isLayoutMode: next,
+          selectedId: next ? null : state.selectedId,
+        };
+      }),
+
+    setMode: (mode) => {
+      saveModeToStorage(mode);
+      set({ mode, selectedId: null });
+    },
+
+    syncMarkdownToNormal: () => {
+      const nextLayout = get().layout.map((item) => ({
+        ...item,
+        origin: item.value.trim() ? markdownToOriginHtml(item.value) : '<section> </section>',
+      }));
+      commitLayout(nextLayout, { recordHistory: true });
+    },
+
+    setThemeColor: (color) => {
+      saveThemeColorToStorage(color);
+      set({ themeColor: color });
+    },
+
+    setZoom: (zoom) => set({ zoom: Math.max(0.6, Math.min(1.5, Number(zoom.toFixed(2)))) }),
+
+    updateCellContent: (id, content, recordHistory = true) => {
+      const { layout, mode } = get();
+      const target = layout.find((item) => item.i === id);
+      if (!target) return;
+
+      const prevContent = mode === 'markdown' ? target.value : target.origin;
+      if (prevContent === content) return;
+
+      const nextLayout = layout.map((item) => {
+        if (item.i !== id) return item;
+        if (mode === 'markdown') {
+          return { ...item, value: content };
+        }
+        return { ...item, origin: content };
+      });
+
+      commitLayout(nextLayout, { recordHistory });
+    },
+
+    updateGridPositions: (gridLayout) => {
+      const { layout } = get();
+      const posMap = new Map(gridLayout.map((g) => [g.i, g]));
+
+      let changed = false;
+      const nextLayout = layout.map((item) => {
+        const nextPos = posMap.get(item.i);
+        if (!nextPos) return item;
+        if (
+          item.x !== nextPos.x ||
+          item.y !== nextPos.y ||
+          item.w !== nextPos.w ||
+          item.h !== nextPos.h
+        ) {
+          changed = true;
+          return {
+            ...item,
+            x: nextPos.x,
+            y: nextPos.y,
+            w: nextPos.w,
+            h: nextPos.h,
+          };
+        }
+        return item;
+      });
+
+      if (!changed) {
+        // 首次挂载确保 localStorage 写入初始快照
+        if (!window.localStorage.getItem('layout')) {
+          saveLayoutToStorage(layout);
+        }
+        return;
+      }
+
+      commitLayout(nextLayout, { recordHistory: true });
+    },
+
+    addGridItem: () => {
+      const { layout, nextCount } = get();
+      if (layout.length >= ITEM_MAX_NUMS) {
+        return { ok: false, error: `最多支持 ${ITEM_MAX_NUMS} 个网格模块` };
+      }
+
+      const maxY = layout.reduce((acc, item) => Math.max(acc, item.y + item.h), 0);
+      const id = `item${MARK}${nextCount}`;
+      const newItem: ResumeItem = {
+        i: id,
+        x: 0,
+        y: maxY,
+        w: ADD_DEFAULT_WIDTH,
+        h: ADD_DEFAULT_HEIGHT,
+        moved: false,
+        static: false,
+        value: '新模块内容',
+        origin: '<section><p>新模块内容</p></section>',
+      };
+
+      const nextLayout = [...layout, newItem];
+      commitLayout(nextLayout, {
+        recordHistory: true,
+        extra: {
+          nextCount: nextCount + 1,
+          selectedId: id,
+          isLayoutMode: false,
+          recentlyAddedId: id,
+        },
+      });
+      return { ok: true, id };
+    },
+
+    duplicateSelectedItem: () => {
+      const { layout, selectedId, nextCount } = get();
+      if (!selectedId) {
+        return { ok: false, error: '请先选中一个需要复制的模块' };
+      }
+      if (layout.length >= ITEM_MAX_NUMS) {
+        return { ok: false, error: `最多支持 ${ITEM_MAX_NUMS} 个网格模块` };
+      }
+      const source = layout.find((item) => item.i === selectedId);
+      if (!source) {
+        return { ok: false, error: '未找到选中的模块' };
+      }
+
+      const id = `item${MARK}${nextCount}`;
+      const copy: ResumeItem = {
+        ...source,
+        i: id,
+        y: source.y + source.h,
+      };
+      const nextLayout = [...layout, copy];
+      commitLayout(nextLayout, {
+        recordHistory: true,
+        extra: {
+          nextCount: nextCount + 1,
+          selectedId: id,
+          recentlyAddedId: id,
+        },
+      });
+      return { ok: true, id };
+    },
+
+    removeSelectedItem: () => {
+      const { layout, selectedId } = get();
+      if (!selectedId) return;
+      const nextLayout = layout.filter((item) => item.i !== selectedId);
+      commitLayout(nextLayout, {
+        recordHistory: true,
+        extra: { selectedId: null },
+      });
+    },
+
+    clearRecentlyAdded: () => set({ recentlyAddedId: null }),
+
+    requestTemplateSwitch: (templateId) => set({ pendingTemplateId: templateId }),
+
+    cancelTemplateSwitch: () => set({ pendingTemplateId: null }),
+
+    confirmTemplateSwitch: () => {
+      const { pendingTemplateId } = get();
+      if (pendingTemplateId === null) return;
+      const rawLayout = getTemplateLayout(pendingTemplateId);
+      const { layout, nextCount } = prepareLayout(rawLayout);
+      saveTemplateToStorage(pendingTemplateId);
+      commitLayout(layout, {
+        recordHistory: true,
+        extra: {
+          nextCount,
+          templateNum: pendingTemplateId,
+          pendingTemplateId: null,
+          selectedId: null,
+          isLayoutMode: false,
+        },
+      });
+    },
+
+    importResumeData: ({ layout, themeColor, mode }) => {
+      const prepared = prepareLayout(layout);
+      if (themeColor) {
+        saveThemeColorToStorage(themeColor);
+      }
+      if (mode) {
+        saveModeToStorage(mode);
+      }
+      commitLayout(prepared.layout, {
+        recordHistory: true,
+        extra: {
+          nextCount: prepared.nextCount,
+          selectedId: null,
+          isLayoutMode: false,
+          ...(themeColor ? { themeColor } : {}),
+          ...(mode ? { mode } : {}),
+        },
+      });
+    },
+
+    undo: () => {
+      const { past, layout, future } = get();
+      if (past.length === 0) return;
+      const previous = past[past.length - 1];
+      saveLayoutToStorage(previous);
+      set({
+        layout: previous,
+        past: past.slice(0, -1),
+        future: [cloneLayout(layout), ...future].slice(0, MAX_HISTORY),
+        selectedId: null,
+        lastSavedAt: Date.now(),
+      });
+    },
+
+    redo: () => {
+      const { future, layout, past } = get();
+      if (future.length === 0) return;
+      const next = future[0];
+      saveLayoutToStorage(next);
+      set({
+        layout: next,
+        future: future.slice(1),
+        past: [...past, cloneLayout(layout)].slice(-MAX_HISTORY),
+        selectedId: null,
+        lastSavedAt: Date.now(),
+      });
+    },
+
+    enterPrintPreview: () =>
+      set({
+        selectedId: null,
+        isLayoutMode: false,
+        isPrintView: true,
+        autoTriggerPrint: false,
+      }),
+
+    triggerPdfExport: () =>
+      set({
+        selectedId: null,
+        isLayoutMode: false,
+        isPrintView: true,
+        autoTriggerPrint: true,
+      }),
+
+    exitPrintView: () =>
+      set({
+        isPrintView: false,
+        autoTriggerPrint: false,
+      }),
+
+    enterDirectPrintMode: () =>
+      set({
+        selectedId: null,
+        isLayoutMode: false,
+        isPrintView: true,
+        autoTriggerPrint: false,
+      }),
+
+    setHelpOpen: (open) => set({ isHelpOpen: open }),
+
+    openLinkDialog: (selectedText) =>
+      set({
+        isLinkDialogOpen: true,
+        linkSelectedText: selectedText,
+      }),
+
+    closeLinkDialog: () =>
+      set({
+        isLinkDialogOpen: false,
+        linkSelectedText: '',
+      }),
+
+    setPictureDialogOpen: (open) => set({ isPictureDialogOpen: open }),
+  };
+});

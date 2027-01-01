@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300" fill="none">
+  <defs>
+    <linearGradient id="bg1" x1="0" y1="0" x2="240" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#DBEAFE"/>
+      <stop offset="100%" stop-color="#BFDBFE"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="300" fill="url(#bg1)"/>
+  <!-- 肩部与西装 -->
+  <path d="M28 300C34 238 72 214 120 214C168 214 206 238 212 300H28Z" fill="#1E293B"/>
+  <!-- 衬衫领口与领带 -->
+  <path d="M96 215L120 262L144 215H96Z" fill="#FFFFFF"/>
+  <path d="M114 226L120 262L126 226L120 218L114 226Z" fill="#2563EB"/>
+  <!-- 颈部 -->
+  <rect x="104" y="182" width="32" height="38" rx="14" fill="#F1C7A5"/>
+  <path d="M104 192C113 198 127 198 136 192V202C126 206 114 206 104 202V192Z" fill="#E3B18B"/>
+  <!-- 耳朵 -->
+  <ellipse cx="70" cy="138" rx="9" ry="14" fill="#F1C7A5"/>
+  <ellipse cx="170" cy="138" rx="9" ry="14" fill="#F1C7A5"/>
+  <!-- 脸部 -->
+  <rect x="74" y="76" width="92" height="118" rx="44" fill="#F7D5B9"/>
+  <!-- 现代短发 -->
+  <path d="M68 124C66 78 90 52 122 52C154 52 174 74 172 124C166 104 156 92 140 88C124 84 102 88 86 98C76 104 71 114 68 124Z" fill="#1E293B"/>
+  <path d="M84 74C98 62 122 58 144 66C136 74 114 78 92 80L84 74Z" fill="#334155"/>
+  <!-- 眉毛与眼睛 -->
+  <path d="M90 121C95 117 104 117 109 120" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M131 120C136 117 145 117 150 121" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="100" cy="134" r="4.5" fill="#0F172A"/>
+  <circle cx="140" cy="134" r="4.5" fill="#0F172A"/>
+  <!-- 轻质镜框 -->
+  <rect x="84" y="123" width="31" height="22" rx="7" stroke="#334155" stroke-width="2.5"/>
+  <rect x="125" y="123" width="31" height="22" rx="7" stroke="#334155" stroke-width="2.5"/>
+  <path d="M115 133H125" stroke="#334155" stroke-width="2.5"/>
+  <!-- 微笑 -->
+  <path d="M108 164C114 170 126 170 132 164" stroke="#B47A5E" stroke-width="3.2" stroke-linecap="round"/>
+</svg>

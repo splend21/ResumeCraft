@@ -1,0 +1,78 @@
+import type { ResumeItem } from '../../types/resume';
+import { buildTemplateLayout } from './builder';
+
+export const THEME_1_LAYOUT: ResumeItem[] = buildTemplateLayout([
+  { x: 0, y: 0, w: 5, h: 2, value: '## `林知远`[+e]' },
+  { x: 5, y: 0, w: 15, h: 1, value: '' },
+  { x: 20, y: 0, w: 4, h: 6, value: '![avatar](./avatars/avatar-1.svg)' },
+  { x: 5, y: 1, w: 15, h: 1, value: '**`Lin Zhiyuan`**' },
+  { x: 0, y: 2, w: 5, h: 1, value: '联系方式' },
+  { x: 5, y: 2, w: 15, h: 1, value: '(+86) 138-0013-8000' },
+  { x: 0, y: 3, w: 5, h: 1, value: '电子邮箱' },
+  { x: 5, y: 3, w: 15, h: 1, value: 'lin.zhiyuan@example.com' },
+  { x: 0, y: 4, w: 5, h: 1, value: '求职意向' },
+  { x: 5, y: 4, w: 15, h: 1, value: '**`云原生后端研发工程师`**' },
+  { x: 0, y: 5, w: 20, h: 1, value: '**`---`**[+C]' },
+
+  { x: 0, y: 6, w: 24, h: 1, value: '> ## `教育经历`' },
+  { x: 0, y: 7, w: 5, h: 1, value: '2022.09 - 2025.06' },
+  { x: 5, y: 7, w: 8, h: 1, value: '**华东理工大学计算机学院**' },
+  { x: 13, y: 7, w: 5, h: 1, value: '**计算机系统结构**' },
+  { x: 18, y: 7, w: 3, h: 1, value: '**硕士**' },
+  { x: 21, y: 7, w: 3, h: 1, value: '**Rank: 5%**' },
+  { x: 0, y: 8, w: 5, h: 1, value: '2018.09 - 2022.06' },
+  { x: 5, y: 8, w: 8, h: 1, value: '**江南大学软件工程学院**' },
+  { x: 13, y: 8, w: 5, h: 1, value: '**软件工程**' },
+  { x: 18, y: 8, w: 3, h: 1, value: '**学士**' },
+  { x: 21, y: 8, w: 3, h: 1, value: '**Rank: 8%**' },
+
+  { x: 0, y: 9, w: 24, h: 1, value: '> ## `技术主页`' },
+  { x: 0, y: 10, w: 5, h: 1, value: '[技术博客](https://example.com/blog)' },
+  { x: 5, y: 10, w: 19, h: 1, value: '持续记录分布式存储、Go 并发调度与 Kubernetes 运维实战，累计输出 60+ 篇原创文章' },
+  { x: 0, y: 11, w: 5, h: 1, value: '[GitHub](https://github.com/example)' },
+  { x: 5, y: 11, w: 19, h: 1, value: '开源微服务网关 [edge-gateway](https://github.com/example/edge-gateway) 与轻量任务队列 [cron-mesh](https://github.com/example/cron-mesh)' },
+
+  { x: 0, y: 12, w: 24, h: 1, value: '> ## `实习经历`' },
+  { x: 0, y: 13, w: 5, h: 4, value: '2024.06 - 2024.12' },
+  { x: 5, y: 13, w: 13, h: 1, value: '**云帆科技有限公司 · 基础架构部**' },
+  { x: 18, y: 13, w: 6, h: 1, value: '**分布式存储研发实习生**[-E]' },
+  { x: 5, y: 14, w: 19, h: 1, value: '- 参与多租户对象存储网关研发，支持 8W+ QPS 元数据路由与热点缓存加速' },
+  { x: 5, y: 15, w: 19, h: 1, value: '- 重构异步分片合并与冷热分层调度流程，将长尾 P99 延迟由 140ms 降低至 48ms' },
+  { x: 5, y: 16, w: 19, h: 1, value: '- 相关技术：Go / gRPC / Redis Cluster / Prometheus / Kubernetes' },
+
+  { x: 0, y: 17, w: 24, h: 1, value: '> ## `项目经历`' },
+  { x: 0, y: 18, w: 5, h: 4, value: '2024.01 - 2024.05' },
+  { x: 5, y: 18, w: 13, h: 1, value: '**云原生实时日志检索与可观测平台**' },
+  { x: 18, y: 18, w: 6, h: 1, value: '**核心研发**[-E]' },
+  { x: 5, y: 19, w: 19, h: 1, value: '- 设计 Kafka + ClickHouse 日志写入管线，支持日均 40TB 日志秒级聚合检索' },
+  { x: 5, y: 20, w: 19, h: 1, value: '- 实现基于滑动窗口的异常告警收敛算法，使值班告警噪音率下降 68%' },
+  { x: 5, y: 21, w: 19, h: 1, value: '- 相关技术：Go / Kafka / ClickHouse / OpenTelemetry / Docker' },
+
+  { x: 0, y: 22, w: 5, h: 4, value: '2023.07 - 2023.12' },
+  { x: 5, y: 22, w: 13, h: 1, value: '**高并发秒杀与分布式库存扣减引擎**' },
+  { x: 18, y: 22, w: 6, h: 1, value: '**架构设计**[-E]' },
+  { x: 5, y: 23, w: 19, h: 1, value: '- 采用分段库存桶与 Redis Lua 原子扣减方案，消除单热点 Key 瓶颈并杜绝超卖问题' },
+  { x: 5, y: 24, w: 19, h: 1, value: '- 引入令牌桶限流与本地二级缓存，在压测 3.5W 并发场景下保持 99.98% 可用率' },
+  { x: 5, y: 25, w: 19, h: 1, value: '- 相关技术：Java / Spring Boot / Redis / RocketMQ / MySQL' },
+
+  { x: 0, y: 26, w: 5, h: 4, value: '2023.01 - 2023.06' },
+  { x: 5, y: 26, w: 13, h: 1, value: '**容器集群弹性调度与成本洞察系统**' },
+  { x: 18, y: 26, w: 6, h: 1, value: '**模块负责人**[-E]' },
+  { x: 5, y: 27, w: 19, h: 1, value: '- 开发自定义 Kubernetes Operator，结合历史负载波峰预测实现工作负载自动扩缩容' },
+  { x: 5, y: 28, w: 19, h: 1, value: '- 搭建多维度节点资源画像看板，帮助实验室测试集群整体 CPU 利用率提升 32%' },
+  { x: 5, y: 29, w: 19, h: 1, value: '- 相关技术：Go / Kubernetes Operator / React / TypeScript / Grafana' },
+
+  { x: 0, y: 30, w: 24, h: 1, value: '> ## `专业技能`' },
+  { x: 5, y: 31, w: 19, h: 1, value: '- 精通 Go 与 Java 服务端开发，深入理解并发调度、内存回收与性能调优' },
+  { x: 5, y: 32, w: 19, h: 1, value: '- 熟悉 MySQL、Redis、Kafka、ClickHouse 原理，具备高可用容灾设计经验' },
+  { x: 5, y: 33, w: 19, h: 1, value: '- 熟练使用 Docker、Kubernetes、Linux 与 CI/CD，英语六级（CET-6）流畅阅读' },
+
+  { x: 0, y: 34, w: 24, h: 1, value: '> ## `校园实践`' },
+  { x: 5, y: 35, w: 19, h: 1, value: '- 校开源技术社区联合发起人，定期组织云原生与系统编程主题沙龙及开源协作活动' },
+  { x: 5, y: 36, w: 19, h: 1, value: '- 学院高性能计算实验室助教，负责《分布式系统》实验环境搭建与课程作业评审' },
+  { x: 5, y: 37, w: 19, h: 1, value: '- 校软件创新竞赛指导志愿者，协助多支本科队伍完成架构设计与线上压测优化' },
+
+  { x: 0, y: 38, w: 24, h: 1, value: '> ## `荣誉奖励`' },
+  { x: 5, y: 39, w: 19, h: 1, value: '- 全国大学生计算机系统能力大赛国家级一等奖 / 研究生国家奖学金' },
+  { x: 5, y: 40, w: 19, h: 1, value: '- 省级优秀毕业生 / 校一等学业奖学金（连续三年）' },
+]);

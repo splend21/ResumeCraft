@@ -1,0 +1,326 @@
+/*
+ * A4 简历核心排版样式（编辑画布与打印视图完全共用）
+ * 独立隔离 Tailwind Preflight，所有物理尺寸（mm/px）与打印分页几何参数严格一致
+ */
+
+.resume-paper-sheet {
+  font-family:
+    "Times New Roman",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    "Roboto",
+    "PingFang SC",
+    "Hiragino Sans GB",
+    "Microsoft YaHei",
+    sans-serif;
+  color: #111827;
+  background: #ffffff;
+  word-break: break-all;
+  box-sizing: border-box;
+}
+
+.resume-grid-layout {
+  width: 188mm;
+  position: relative;
+}
+
+.resume-grid-layout .resume-cell {
+  display: flex;
+  flex-direction: column-reverse;
+  border-radius: 2px;
+  transition-property: background-color, box-shadow, outline-color;
+  transition-duration: 120ms;
+  transition-timing-function: ease-out;
+}
+
+/* 非排版模式下的轻悬停模块边界指示（仅屏幕可见，不占几何空间） */
+.resume-grid-layout.is-edit-interactive .resume-cell:hover:not(.is-selected) {
+  box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.28);
+  background-color: rgba(59, 130, 246, 0.025);
+  cursor: text;
+}
+
+/* 选中正在编辑的单元格 */
+.resume-grid-layout .resume-cell.is-selected {
+  background-color: #ffffff;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.36), 0 4px 14px rgba(15, 23, 42, 0.08);
+  z-index: 60 !important;
+  outline: none;
+}
+
+/* 排版模式下的单元格外观 */
+.resume-grid-layout.is-layout-mode .resume-cell {
+  background-color: rgba(37, 99, 235, 0.045);
+  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.26);
+  cursor: grab;
+  user-select: none;
+}
+
+.resume-grid-layout.is-layout-mode .resume-cell:hover {
+  background-color: rgba(37, 99, 235, 0.09);
+  box-shadow: inset 0 0 0 1.5px rgba(37, 99, 235, 0.55);
+}
+
+.resume-grid-layout.is-layout-mode .resume-cell:active {
+  cursor: grabbing;
+}
+
+/* 对齐修饰类 */
+.resume-grid-layout .hStart {
+  justify-content: flex-start;
+}
+
+.resume-grid-layout .hCenter {
+  justify-content: center;
+}
+
+.resume-grid-layout .hEnd {
+  justify-content: flex-end;
+}
+
+.resume-grid-layout .vStart {
+  align-items: flex-start;
+}
+
+.resume-grid-layout .vCenter {
+  align-items: center;
+}
+
+.resume-grid-layout .vEnd {
+  align-items: flex-end;
+}
+
+/* 简历模块内部 section 容器 */
+.resume-grid-layout .resume-cell section {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  font-size: 3.8mm;
+  line-height: 24px;
+  overflow: hidden;
+  outline: none;
+}
+
+/* Markdown 编辑态源码输入框样式 */
+.resume-grid-layout .resume-md-editor {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0 2px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Microsoft YaHei", monospace;
+  font-size: 3.4mm;
+  line-height: 24px;
+  color: #0f172a;
+  resize: none;
+  overflow: hidden;
+}
+
+/* 标题与正文排版（标准 A4 简历字号与行高规范） */
+.resume-grid-layout .resume-cell h1 {
+  margin: 0;
+  font-size: 7mm;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.resume-grid-layout .resume-cell h1 p {
+  font-size: 7mm;
+  line-height: 1.25;
+}
+
+.resume-grid-layout .resume-cell h2 {
+  margin: 0;
+  font-size: 4mm;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.resume-grid-layout .resume-cell h2 p {
+  font-size: 4mm;
+}
+
+.resume-grid-layout .resume-cell p {
+  font-size: 3.8mm;
+  margin: 0;
+  line-height: 24px;
+}
+
+.resume-grid-layout .resume-cell a {
+  font-size: 3.8mm;
+  text-decoration: none;
+  font-weight: 700;
+  color: var(--resume-theme-color, #468CD4);
+  border-bottom: 1px solid var(--resume-theme-color, #468CD4);
+}
+
+.resume-grid-layout .resume-cell strong {
+  width: 100%;
+  font-weight: 700;
+}
+
+.resume-grid-layout .resume-cell code {
+  width: 100%;
+  font-family: inherit;
+  font-size: inherit;
+  background: transparent;
+  padding: 0;
+  color: var(--resume-theme-color, #468CD4);
+}
+
+.resume-grid-layout .resume-cell blockquote {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.resume-grid-layout .resume-cell blockquote::before {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  background: #494949;
+  width: 100%;
+  height: 1px;
+}
+
+.resume-grid-layout .resume-cell ul {
+  font-size: 3.8mm;
+  margin: 0;
+  padding-inline-start: 20px;
+  line-height: 24px;
+  width: 100%;
+  list-style-type: disc;
+}
+
+.resume-grid-layout .resume-cell li {
+  line-height: 24px;
+}
+
+.resume-grid-layout .resume-cell img {
+  width: 100%;
+  height: auto;
+  display: block;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* 横线（ins > hr）与主题色/加粗组合 */
+.resume-grid-layout .resume-cell ins {
+  text-decoration: none;
+  width: 100%;
+  display: block;
+}
+
+.resume-grid-layout .resume-cell ins hr {
+  width: 100%;
+  border: 0;
+  margin: 0;
+  height: 1px;
+  background-color: #000000;
+}
+
+.resume-grid-layout .resume-cell code ins hr {
+  height: 1px;
+  background-color: var(--resume-theme-color, #468CD4);
+}
+
+.resume-grid-layout .resume-cell strong ins hr {
+  height: 3px;
+  background-color: #000000;
+}
+
+.resume-grid-layout .resume-cell strong code ins hr {
+  height: 3px;
+  background-color: var(--resume-theme-color, #468CD4);
+}
+
+/* 竖线（mark > hr）与主题色/加粗组合 */
+.resume-grid-layout .resume-cell mark {
+  color: var(--resume-theme-color, #468CD4);
+  background-color: transparent;
+  height: 100%;
+  display: flex;
+}
+
+.resume-grid-layout .resume-cell strong:has(mark),
+.resume-grid-layout .resume-cell code:has(mark) {
+  width: auto;
+  height: 100%;
+  display: flex;
+}
+
+.resume-grid-layout .resume-cell mark hr {
+  height: 100%;
+  border: 0;
+  margin: 0;
+  width: 1px;
+  background-color: #000000;
+}
+
+.resume-grid-layout .resume-cell code mark hr {
+  width: 1px;
+  background-color: var(--resume-theme-color, #468CD4);
+}
+
+.resume-grid-layout .resume-cell strong mark hr {
+  width: 3px;
+  background-color: #000000;
+}
+
+.resume-grid-layout .resume-cell strong code mark hr {
+  width: 3px;
+  background-color: var(--resume-theme-color, #468CD4);
+}
+
+/* 多页 A4 打印视图 */
+.print-resume-pages {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.print-resume-page {
+  width: 210mm;
+  height: 297mm;
+  padding: 12.5mm 11mm;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  overflow: hidden;
+  box-sizing: border-box;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.06),
+    0 12px 32px -8px rgba(15, 23, 42, 0.14);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+@media print {
+  .print-resume-pages {
+    display: block !important;
+    gap: 0 !important;
+  }
+
+  .print-resume-page {
+    margin: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    page-break-after: always;
+    break-after: page;
+  }
+
+  .print-resume-page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+
+  .resume-grid-layout .resume-cell {
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+}

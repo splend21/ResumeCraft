@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300" fill="none">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="240" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#CCFBF1"/>
+      <stop offset="100%" stop-color="#99F6E4"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="300" fill="url(#bg2)"/>
+  <!-- 肩部与休闲西装 -->
+  <path d="M30 300C38 240 74 216 120 216C166 216 202 240 210 300H30Z" fill="#334155"/>
+  <path d="M98 216C106 238 134 238 142 216H98Z" fill="#F8FAFC"/>
+  <!-- 颈部 -->
+  <rect x="105" y="182" width="30" height="38" rx="14" fill="#F0C4A0"/>
+  <!-- 耳朵 -->
+  <ellipse cx="72" cy="138" rx="8.5" ry="13" fill="#F0C4A0"/>
+  <ellipse cx="168" cy="138" rx="8.5" ry="13" fill="#F0C4A0"/>
+  <!-- 脸部 -->
+  <rect x="76" y="78" width="88" height="114" rx="42" fill="#F8D7BC"/>
+  <!-- 利落发型 -->
+  <path d="M70 120C68 74 92 50 120 50C150 50 172 72 170 120C162 98 146 86 120 86C94 86 78 98 70 120Z" fill="#0F172A"/>
+  <!-- 五官 -->
+  <path d="M92 122C97 119 104 119 109 121" stroke="#0F172A" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M131 121C136 119 143 119 148 122" stroke="#0F172A" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="100" cy="135" r="4.5" fill="#0F172A"/>
+  <circle cx="140" cy="135" r="4.5" fill="#0F172A"/>
+  <path d="M107 163C114 170 126 170 133 163" stroke="#B47A5E" stroke-width="3.2" stroke-linecap="round"/>
+</svg>
