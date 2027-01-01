@@ -72,4 +72,27 @@ describe('pagination - A4 整块搬迁分页算法', () => {
     expect(pages[0].map((it) => it.i)).toEqual(['item_1', 'item_3']);
     expect(pages[1].map((it) => it.i)).toEqual(['item_2']);
   });
+
+  it('超高跨页竖线（超过 42 行）按各页行窗口切片延续，不把第 1 页拆空', () => {
+    const items: ResumeItem[] = [
+      makeBlock(0, 0, 7, 1, 4), // 头像
+      makeBlock(1, 0, 50, 6, 1), // 贯穿两页的 50 行竖线
+      makeBlock(2, 0, 2, 7, 17), // 第 1 页首行内容
+      makeBlock(3, 40, 4, 7, 17), // 跨页块，触发换页（startRow = 40）
+      makeBlock(4, 44, 4, 7, 17), // 第 2 页后续内容
+    ];
+
+    const pages = splitLayoutByPage(items);
+    expect(pages).toHaveLength(2);
+    // 第 1 页应同时包含头像、第 1 页正文以及第 1 段竖线（h=40）
+    expect(pages[0].map((i) => i.i)).toContain('item_0');
+    expect(pages[0].map((i) => i.i)).toContain('item_2');
+    const linePage1 = pages[0].find((i) => i.i === 'item_1');
+    expect(linePage1).toMatchObject({ y: 0, h: 40 });
+
+    // 第 2 页应延续剩余竖线（h=10）与跨页正文
+    const linePage2 = pages[1].find((i) => i.i === 'item_1');
+    expect(linePage2).toMatchObject({ y: 0, h: 10 });
+    expect(pages[1].map((i) => i.i)).toContain('item_3');
+  });
 });
