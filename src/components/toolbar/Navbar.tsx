@@ -122,18 +122,20 @@ export function Navbar() {
             tooltip="撤销"
             shortcut="Ctrl+Z"
             disabled={!canUndo}
+            disabledReason="暂无可撤销的操作"
             onClick={undo}
           >
-            <Undo2 className="h-3.5 w-3.5" />
+            <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
           </ToolbarButton>
 
           <ToolbarButton
             tooltip="重做"
             shortcut="Ctrl+Shift+Z"
             disabled={!canRedo}
+            disabledReason="暂无可重做的操作"
             onClick={redo}
           >
-            <Redo2 className="h-3.5 w-3.5" />
+            <Redo2 className="h-3.5 w-3.5" aria-hidden="true" />
           </ToolbarButton>
 
           <div className="mx-1.5 h-4 w-px bg-slate-200/90" />

@@ -84,4 +84,35 @@ describe('useResumeStore - 状态管理与撤销重做', () => {
     expect(updated.origin).toContain('class="hCenter"');
     expect(updated.origin).toContain('<h2>新标题</h2>');
   });
+
+  it('nudgeSelectedItem 与 resizeSelectedItem 支持网格边界约束与撤销', () => {
+    useResumeStore.setState({
+      layout: [
+        {
+          i: 'item_0',
+          x: 2,
+          y: 1,
+          w: 10,
+          h: 2,
+          value: '测试',
+          origin: '<section><p>测试</p></section>',
+        },
+      ],
+      selectedId: 'item_0',
+    });
+
+    useResumeStore.getState().nudgeSelectedItem(2, 1);
+    expect(useResumeStore.getState().layout[0]).toMatchObject({ x: 4, y: 2 });
+
+    // 超出左/上边界时自动钳位至 0
+    useResumeStore.getState().nudgeSelectedItem(-99, -99);
+    expect(useResumeStore.getState().layout[0]).toMatchObject({ x: 0, y: 0 });
+
+    // 宽高缩放最小值为 1，最大不超过 24 列
+    useResumeStore.getState().resizeSelectedItem(30, 2);
+    expect(useResumeStore.getState().layout[0]).toMatchObject({ w: 24, h: 4 });
+
+    useResumeStore.getState().undo();
+    expect(useResumeStore.getState().layout[0]).toMatchObject({ w: 10, h: 2 });
+  });
 });

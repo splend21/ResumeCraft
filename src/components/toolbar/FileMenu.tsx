@@ -115,13 +115,13 @@ export function FileMenu() {
           <DropdownMenu.Content
             align="end"
             sideOffset={8}
-            className="z-[900] w-52 rounded-xl border border-slate-200/90 bg-white p-1.5 shadow-xl shadow-slate-900/10"
+            className="ui-popover-motion z-[900] w-52 rounded-xl border border-slate-200/90 bg-white p-1.5 shadow-xl shadow-slate-900/10"
           >
             <DropdownMenu.Item
               onSelect={triggerPdfExport}
-              className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-800 outline-none hover:bg-blue-50 hover:text-blue-700"
+              className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-800 outline-none hover:bg-blue-50 hover:text-blue-700 focus:bg-blue-50 focus:text-blue-700"
             >
-              <Printer className="h-3.5 w-3.5 text-blue-600" />
+              <Printer className="h-3.5 w-3.5 text-blue-600" aria-hidden="true" />
               <span>导出 A4 PDF</span>
             </DropdownMenu.Item>
 
@@ -129,25 +129,25 @@ export function FileMenu() {
 
             <DropdownMenu.Item
               onSelect={handleSaveJson}
-              className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs text-slate-700 outline-none hover:bg-slate-100"
+              className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs text-slate-700 outline-none hover:bg-slate-100 focus:bg-slate-100"
             >
-              <Download className="h-3.5 w-3.5 text-slate-500" />
+              <Download className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
               <span>保存 JSON 到本地</span>
             </DropdownMenu.Item>
 
             <DropdownMenu.Item
               onSelect={() => fileInputRef.current?.click()}
-              className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs text-slate-700 outline-none hover:bg-slate-100"
+              className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs text-slate-700 outline-none hover:bg-slate-100 focus:bg-slate-100"
             >
-              <Upload className="h-3.5 w-3.5 text-slate-500" />
+              <Upload className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
               <span>从本地导入 JSON</span>
             </DropdownMenu.Item>
 
             <DropdownMenu.Item
               onSelect={handleExportMarkdown}
-              className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs text-slate-700 outline-none hover:bg-slate-100"
+              className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs text-slate-700 outline-none hover:bg-slate-100 focus:bg-slate-100"
             >
-              <FileCode2 className="h-3.5 w-3.5 text-slate-500" />
+              <FileCode2 className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
               <span>导出 Markdown (.md)</span>
             </DropdownMenu.Item>
 
@@ -155,21 +155,21 @@ export function FileMenu() {
 
             <DropdownMenu.Item
               onSelect={handleToggleFullscreen}
-              className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs text-slate-700 outline-none hover:bg-slate-100"
+              className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs text-slate-700 outline-none hover:bg-slate-100 focus:bg-slate-100"
             >
               {isFullscreen ? (
-                <Minimize2 className="h-3.5 w-3.5 text-slate-500" />
+                <Minimize2 className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
               ) : (
-                <Maximize2 className="h-3.5 w-3.5 text-slate-500" />
+                <Maximize2 className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
               )}
               <span>{isFullscreen ? '退出全屏' : '全屏专注模式'}</span>
             </DropdownMenu.Item>
 
             <DropdownMenu.Item
               onSelect={() => setHelpOpen(true)}
-              className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs text-slate-700 outline-none hover:bg-slate-100"
+              className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs text-slate-700 outline-none hover:bg-slate-100 focus:bg-slate-100"
             >
-              <HelpCircle className="h-3.5 w-3.5 text-slate-500" />
+              <HelpCircle className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
               <span>使用帮助与快捷键</span>
             </DropdownMenu.Item>
 

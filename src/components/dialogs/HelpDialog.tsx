@@ -16,10 +16,10 @@ export function HelpDialog() {
   return (
     <Dialog.Root open={isHelpOpen} onOpenChange={setHelpOpen}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[950] bg-slate-900/40 backdrop-blur-[2px]" />
+        <Dialog.Overlay className="ui-overlay-motion fixed inset-0 z-[950] bg-slate-900/40 backdrop-blur-[2px]" />
         <Dialog.Content
           onClick={(e) => e.stopPropagation()}
-          className="fixed top-1/2 left-1/2 z-[960] flex max-h-[84vh] w-[94vw] max-w-2xl -translate-x-1/2 -translate-y-1/2 flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl"
+          className="ui-dialog-motion fixed top-1/2 left-1/2 z-[960] flex max-h-[84vh] w-[94vw] max-w-2xl -translate-x-1/2 -translate-y-1/2 flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl focus:outline-none"
         >
           <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
             <div className="flex items-center gap-2.5">
@@ -39,9 +39,9 @@ export function HelpDialog() {
               <button
                 type="button"
                 aria-label="关闭帮助弹窗"
-                className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </Dialog.Close>
           </div>
@@ -51,23 +51,23 @@ export function HelpDialog() {
               <Tabs.List className="flex gap-5">
                 <Tabs.Trigger
                   value="guide"
-                  className="inline-flex items-center gap-1.5 border-b-2 border-transparent pb-2.5 text-xs font-medium text-slate-500 transition-colors hover:text-slate-900 data-[state=active]:border-blue-600 data-[state=active]:text-blue-600"
+                  className="inline-flex items-center gap-1.5 rounded-t border-b-2 border-transparent pb-2.5 text-xs font-medium text-slate-500 transition-colors hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none data-[state=active]:border-blue-600 data-[state=active]:text-blue-600"
                 >
-                  <Sparkles className="h-3.5 w-3.5" />
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                   核心说明与规则
                 </Tabs.Trigger>
                 <Tabs.Trigger
                   value="shortcuts"
-                  className="inline-flex items-center gap-1.5 border-b-2 border-transparent pb-2.5 text-xs font-medium text-slate-500 transition-colors hover:text-slate-900 data-[state=active]:border-blue-600 data-[state=active]:text-blue-600"
+                  className="inline-flex items-center gap-1.5 rounded-t border-b-2 border-transparent pb-2.5 text-xs font-medium text-slate-500 transition-colors hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none data-[state=active]:border-blue-600 data-[state=active]:text-blue-600"
                 >
-                  <Keyboard className="h-3.5 w-3.5" />
+                  <Keyboard className="h-3.5 w-3.5" aria-hidden="true" />
                   键盘快捷键
                 </Tabs.Trigger>
                 <Tabs.Trigger
                   value="markdown"
-                  className="inline-flex items-center gap-1.5 border-b-2 border-transparent pb-2.5 text-xs font-medium text-slate-500 transition-colors hover:text-slate-900 data-[state=active]:border-blue-600 data-[state=active]:text-blue-600"
+                  className="inline-flex items-center gap-1.5 rounded-t border-b-2 border-transparent pb-2.5 text-xs font-medium text-slate-500 transition-colors hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none data-[state=active]:border-blue-600 data-[state=active]:text-blue-600"
                 >
-                  <BookOpen className="h-3.5 w-3.5" />
+                  <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                   Markdown 语法速查
                 </Tabs.Trigger>
               </Tabs.List>
@@ -154,7 +154,7 @@ export function HelpDialog() {
             <Dialog.Close asChild>
               <button
                 type="button"
-                className="rounded-lg bg-slate-900 px-4 py-1.5 text-xs font-medium text-white transition-colors hover:bg-slate-800"
+                className="rounded-lg bg-slate-900 px-4 py-1.5 text-xs font-medium text-white transition-colors hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:ring-offset-1 focus-visible:outline-none active:scale-[0.98]"
               >
                 知道了
               </button>

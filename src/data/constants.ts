@@ -58,10 +58,13 @@ export const HELP_SHORTCUTS = [
   { keys: 'Ctrl / ⌘ + Z', desc: '撤销上一步修改' },
   { keys: 'Ctrl / ⌘ + Shift + Z', desc: '重做修改' },
   { keys: 'Ctrl / ⌘ + B', desc: '编辑中将选中文字加粗/取消加粗' },
+  { keys: 'Ctrl / ⌘ + D', desc: '快速复制当前选中的模块' },
   { keys: 'Ctrl / ⌘ + P', desc: '导出高质量多页 A4 PDF' },
-  { keys: 'Enter', desc: '完成当前网格编辑并保存' },
-  { keys: 'Esc', desc: '退出当前编辑 / 退出排版模式 / 退出预览' },
+  { keys: 'Ctrl / ⌘ + +/-/0', desc: '放大、缩小或重置简历画布比例（也支持 Ctrl + 滚轮）' },
   { keys: 'Alt + L', desc: '快速切换「排版模式」' },
+  { keys: '方向键 / Shift + 方向键', desc: '排版模式下选中模块后微调位置 / 调整宽高' },
+  { keys: 'Enter', desc: '完成当前网格编辑并保存（兼容中文输入法回车上屏）' },
+  { keys: 'Esc', desc: '退出当前编辑 / 退出排版模式 / 退出预览' },
 ];
 
 export const HELP_MARKDOWN_SYNTAX = [

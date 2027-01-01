@@ -66,6 +66,14 @@
   cursor: grabbing;
 }
 
+.resume-grid-layout.is-layout-mode .resume-cell.is-layout-selected {
+  background-color: rgba(37, 99, 235, 0.11);
+  box-shadow:
+    0 0 0 2px rgba(37, 99, 235, 0.85),
+    0 6px 16px -4px rgba(37, 99, 235, 0.22);
+  z-index: 50 !important;
+}
+
 /* 对齐修饰类 */
 .resume-grid-layout .hStart {
   justify-content: flex-start;
@@ -306,6 +314,19 @@
     gap: 0 !important;
   }
 
+  .print-resume-page-slot {
+    display: block !important;
+  }
+
+  .print-resume-scale-box {
+    width: auto !important;
+    height: auto !important;
+  }
+
+  .print-resume-scale-inner {
+    transform: none !important;
+  }
+
   .print-resume-page {
     margin: 0 !important;
     border: 0 !important;
@@ -314,7 +335,7 @@
     break-after: page;
   }
 
-  .print-resume-page:last-child {
+  .print-resume-page-slot:last-child .print-resume-page {
     page-break-after: auto;
     break-after: auto;
   }

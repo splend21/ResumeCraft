@@ -1,7 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import GridLayout, { type Layout } from 'react-grid-layout';
 import { toast } from 'sonner';
-import { Camera, Plus } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  Camera,
+  Copy,
+  LayoutGrid,
+  Minus,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import { extractImageSrc } from '../../lib/formatters';
 import {
   GRID_COLS,
@@ -30,11 +41,20 @@ export function ResumeCanvas() {
   const recentlyAddedId = useResumeStore((s) => s.recentlyAddedId);
 
   const selectCell = useResumeStore((s) => s.selectCell);
+  const toggleLayoutMode = useResumeStore((s) => s.toggleLayoutMode);
   const updateCellContent = useResumeStore((s) => s.updateCellContent);
   const updateGridPositions = useResumeStore((s) => s.updateGridPositions);
+  const nudgeSelectedItem = useResumeStore((s) => s.nudgeSelectedItem);
+  const resizeSelectedItem = useResumeStore((s) => s.resizeSelectedItem);
   const addGridItem = useResumeStore((s) => s.addGridItem);
+  const duplicateSelectedItem = useResumeStore((s) => s.duplicateSelectedItem);
+  const removeSelectedItem = useResumeStore((s) => s.removeSelectedItem);
   const clearRecentlyAdded = useResumeStore((s) => s.clearRecentlyAdded);
   const setPictureDialogOpen = useResumeStore((s) => s.setPictureDialogOpen);
+
+  const canvasViewportRef = useRef<HTMLDivElement>(null);
+  const scaledPaperRef = useRef<HTMLDivElement>(null);
+  const [paperHeight, setPaperHeight] = useState<number | null>(null);
 
   // 视口宽度小于 A4 纸张时自动按比例缩放适配，确保窄屏与移动端也能完整浏览整页简历
   const [viewportWidth, setViewportWidth] = useState(() =>
@@ -47,11 +67,45 @@ export function ResumeCanvas() {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
+  // 同步测量缩放前的纸张高度，避免放大裁剪或缩小后底部产生大段空白
+  useEffect(() => {
+    const el = scaledPaperRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const updateHeight = () => {
+      const h = el.offsetHeight;
+      if (h > 0) setPaperHeight(h);
+    };
+    updateHeight();
+    const observer = new ResizeObserver(updateHeight);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [layout.length, isLayoutMode]);
+
+  // 画布区域支持 Ctrl/Cmd + 滚轮精细缩放
+  useEffect(() => {
+    const el = canvasViewportRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      const { zoom: currentZoom, setZoom } = useResumeStore.getState();
+      const step = e.deltaY < 0 ? 0.05 : -0.05;
+      setZoom(currentZoom + step);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
+
   const responsiveFitScale =
     viewportWidth < A4_WIDTH_PX + 32
       ? Math.max(0.42, (viewportWidth - 24) / A4_WIDTH_PX)
       : 1;
   const effectiveScale = Number((zoom * responsiveFitScale).toFixed(3));
+
+  const selectedItem = useMemo(
+    () => (selectedId ? layout.find((item) => item.i === selectedId) ?? null : null),
+    [layout, selectedId],
+  );
 
   // 新增模块后自动平滑滚动到视口中央
   useEffect(() => {
@@ -74,8 +128,28 @@ export function ResumeCanvas() {
     }
   };
 
+  const handleDuplicateSelected = () => {
+    const res = duplicateSelectedItem();
+    if (!res.ok && res.error) {
+      toast.error(res.error);
+    } else {
+      toast.success('已复制当前模块');
+    }
+  };
+
+  const handleRemoveSelected = () => {
+    removeSelectedItem();
+    toast.success('已删除模块', {
+      action: {
+        label: '撤销',
+        onClick: () => useResumeStore.getState().undo(),
+      },
+    });
+  };
+
   return (
     <div
+      ref={canvasViewportRef}
       className="flex min-h-screen w-full overflow-x-auto px-3 pt-28 pb-24 sm:px-8"
       onClick={() => {
         if (selectedId) selectCell(null);
@@ -86,31 +160,151 @@ export function ResumeCanvas() {
         className="mx-auto shrink-0"
         style={{
           width: `${Math.round(A4_WIDTH_PX * effectiveScale)}px`,
+          height:
+            paperHeight && effectiveScale !== 1
+              ? `${Math.ceil(paperHeight * effectiveScale)}px`
+              : undefined,
         }}
       >
         <div
+          ref={scaledPaperRef}
           className="origin-top-left transition-transform duration-150 ease-out"
           style={{
             width: `${PAGE_WIDTH_MM}mm`,
             transform: effectiveScale === 1 ? undefined : `scale(${effectiveScale})`,
           }}
         >
-          {/* 排版模式浮动提示条 */}
+          {/* 排版模式浮动提示与单点微调条（提供拖拽替代交互，满足 WCAG 2.2 dragging-alternative） */}
           {isLayoutMode && (
             <div
-              className="no-print mb-3 flex items-center justify-between rounded-lg border border-blue-200 bg-blue-50/95 px-3.5 py-2 text-xs text-blue-800 shadow-sm"
+              role="region"
+              aria-label="排版模式控制栏"
+              className="no-print ui-float-in mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200/90 bg-blue-50/95 px-3.5 py-2 text-xs text-blue-900 shadow-sm"
               onClick={(e) => e.stopPropagation()}
             >
-              <span>
-                <strong>排版模式已开启</strong>：拖动任意模块调整位置，拖拽模块右下角手柄调整宽高。
-              </span>
-              <button
-                type="button"
-                onClick={() => useResumeStore.getState().toggleLayoutMode(false)}
-                className="ml-4 shrink-0 rounded-md bg-blue-600 px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-blue-700"
-              >
-                完成排版 (Esc)
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <span>
+                  <strong>排版模式已开启</strong>：
+                  {selectedItem
+                    ? `已选中模块（列 ${selectedItem.x + 1}-${selectedItem.x + selectedItem.w} · 第 ${selectedItem.y + 1} 行 · 高 ${selectedItem.h} 行），可用方向键移动或 Shift+方向键缩放`
+                    : '拖动或点击选中模块调整位置，拖拽右下角手柄调整宽高。'}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {selectedItem && (
+                  <div
+                    className="flex items-center gap-1 rounded-lg border border-blue-200/90 bg-white/90 px-1.5 py-0.5 text-slate-700"
+                    role="group"
+                    aria-label="选中模块精准微调"
+                  >
+                    <button
+                      type="button"
+                      aria-label="左移一列"
+                      title="左移一列 (←)"
+                      disabled={selectedItem.x <= 0}
+                      onClick={() => nudgeSelectedItem(-1, 0)}
+                      className="flex h-6 w-6 items-center justify-center rounded text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none disabled:opacity-30"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="上移一行"
+                      title="上移一行 (↑)"
+                      disabled={selectedItem.y <= 0}
+                      onClick={() => nudgeSelectedItem(0, -1)}
+                      className="flex h-6 w-6 items-center justify-center rounded text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none disabled:opacity-30"
+                    >
+                      <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="下移一行"
+                      title="下移一行 (↓)"
+                      onClick={() => nudgeSelectedItem(0, 1)}
+                      className="flex h-6 w-6 items-center justify-center rounded text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none"
+                    >
+                      <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="右移一列"
+                      title="右移一列 (→)"
+                      disabled={selectedItem.x + selectedItem.w >= GRID_COLS}
+                      onClick={() => nudgeSelectedItem(1, 0)}
+                      className="flex h-6 w-6 items-center justify-center rounded text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none disabled:opacity-30"
+                    >
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+
+                    <div className="mx-0.5 h-3.5 w-px bg-slate-200" />
+
+                    <span className="px-0.5 font-mono text-[10px] text-slate-500 select-none">宽</span>
+                    <button
+                      type="button"
+                      aria-label="减小宽度"
+                      title="减小宽度 (Shift+←)"
+                      disabled={selectedItem.w <= 1}
+                      onClick={() => resizeSelectedItem(-1, 0)}
+                      className="flex h-6 w-5 items-center justify-center rounded text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none disabled:opacity-30"
+                    >
+                      <Minus className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="增加宽度"
+                      title="增加宽度 (Shift+→)"
+                      disabled={selectedItem.x + selectedItem.w >= GRID_COLS}
+                      onClick={() => resizeSelectedItem(1, 0)}
+                      className="flex h-6 w-5 items-center justify-center rounded text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none disabled:opacity-30"
+                    >
+                      <Plus className="h-3 w-3" aria-hidden="true" />
+                    </button>
+
+                    <span className="ml-0.5 px-0.5 font-mono text-[10px] text-slate-500 select-none">高</span>
+                    <button
+                      type="button"
+                      aria-label="减小高度"
+                      title="减小高度 (Shift+↑)"
+                      disabled={selectedItem.h <= 1}
+                      onClick={() => resizeSelectedItem(0, -1)}
+                      className="flex h-6 w-5 items-center justify-center rounded text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none disabled:opacity-30"
+                    >
+                      <Minus className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="增加高度"
+                      title="增加高度 (Shift+↓)"
+                      onClick={() => resizeSelectedItem(0, 1)}
+                      className="flex h-6 w-5 items-center justify-center rounded text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none"
+                    >
+                      <Plus className="h-3 w-3" aria-hidden="true" />
+                    </button>
+
+                    <div className="mx-0.5 h-3.5 w-px bg-slate-200" />
+
+                    <button
+                      type="button"
+                      aria-label="删除选中模块"
+                      title="删除模块 (Delete)"
+                      onClick={handleRemoveSelected}
+                      className="flex h-6 w-6 items-center justify-center rounded text-rose-600 transition-colors hover:bg-rose-50 hover:text-rose-700 focus-visible:ring-2 focus-visible:ring-rose-500/50 focus-visible:outline-none"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => toggleLayoutMode(false)}
+                  className="shrink-0 rounded-lg bg-blue-600 px-2.5 py-1 text-xs font-medium text-white shadow-xs transition-colors hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500/60 focus-visible:ring-offset-1 focus-visible:outline-none active:scale-[0.98]"
+                >
+                  完成排版 (Esc)
+                </button>
+              </div>
             </div>
           )}
 
@@ -143,9 +337,9 @@ export function ResumeCanvas() {
                 <button
                   type="button"
                   onClick={handleAddFirstModule}
-                  className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-blue-700 active:scale-[0.98]"
+                  className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500/60 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.98]"
                 >
-                  <Plus className="h-4 w-4" />
+                  <Plus className="h-4 w-4" aria-hidden="true" />
                   新增第一个模块
                 </button>
               </div>
@@ -161,23 +355,35 @@ export function ResumeCanvas() {
                   rowHeight={GRID_ROW_HEIGHT_PX}
                   width={GRID_WIDTH_PX}
                   margin={GRID_MARGIN}
+                  compactType={null}
                   isResizable={isLayoutMode}
                   isDraggable={isLayoutMode}
+                  onDragStart={(_layout, oldItem) => {
+                    if (oldItem?.i) selectCell(oldItem.i);
+                  }}
+                  onResizeStart={(_layout, oldItem) => {
+                    if (oldItem?.i) selectCell(oldItem.i);
+                  }}
                   onLayoutChange={handleLayoutChange}
                 >
                   {layout.map((item) => {
                     const isSelected = !isLayoutMode && selectedId === item.i;
+                    const isLayoutSelected = isLayoutMode && selectedId === item.i;
                     const cellContent = mode === 'markdown' ? item.value : item.origin;
                     const isImageCell = Boolean(extractImageSrc(cellContent, mode));
+                    const placeFloatingBelow = item.y <= 1;
 
                     return (
                       <div
                         key={item.i}
                         id={item.i}
-                        className={cn('resume-cell group', isSelected && 'is-selected')}
+                        className={cn(
+                          'resume-cell group',
+                          isSelected && 'is-selected',
+                          isLayoutSelected && 'is-layout-selected',
+                        )}
                         onClick={(e) => {
                           e.stopPropagation();
-                          if (isLayoutMode) return;
                           if (selectedId !== item.i) {
                             selectCell(item.i);
                           }
@@ -198,6 +404,62 @@ export function ResumeCanvas() {
                           onFinishEdit={() => selectCell(null)}
                           onNotifyError={(msg) => toast.error(msg)}
                         />
+
+                        {/* 排版模式选中时显示清晰坐标尺寸角标 */}
+                        {isLayoutSelected && (
+                          <span
+                            className="no-print pointer-events-none absolute -top-5 left-0 z-30 rounded bg-blue-600 px-1.5 py-0.5 font-mono text-[10px] font-medium whitespace-nowrap text-white shadow-xs tabular-nums"
+                            aria-hidden="true"
+                          >
+                            {item.w}列×{item.h}行 · ({item.x + 1}, {item.y + 1})
+                          </span>
+                        )}
+
+                        {/* 编辑态选中模块的就近悬浮快捷操作胶囊（不遮挡正文，顶行自动贴底显示） */}
+                        {isSelected && (
+                          <div
+                            role="toolbar"
+                            aria-label="当前模块快捷操作"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={(e) => e.stopPropagation()}
+                            className={cn(
+                              'no-print ui-float-in absolute right-0 z-[70] flex items-center gap-0.5 rounded-lg border border-slate-200/90 bg-white/95 p-0.5 shadow-md shadow-slate-900/10 backdrop-blur-sm',
+                              placeFloatingBelow ? '-bottom-8' : '-top-8',
+                            )}
+                          >
+                            <span className="hidden px-1.5 font-mono text-[10px] text-slate-400 tabular-nums select-none sm:inline">
+                              {item.w}×{item.h}
+                            </span>
+                            <button
+                              type="button"
+                              aria-label="排版微调此模块"
+                              title="进入排版模式调整位置与宽高 (Alt+L)"
+                              onClick={() => toggleLayoutMode(true)}
+                              className="flex h-6 w-6 items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none"
+                            >
+                              <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label="复制此模块"
+                              title="复制当前模块 (Ctrl+D)"
+                              onClick={handleDuplicateSelected}
+                              className="flex h-6 w-6 items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950 focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none"
+                            >
+                              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label="删除此模块"
+                              title="删除当前模块"
+                              onClick={handleRemoveSelected}
+                              className="flex h-6 w-6 items-center justify-center rounded-md text-rose-600 transition-colors hover:bg-rose-50 hover:text-rose-700 focus-visible:ring-2 focus-visible:ring-rose-500/50 focus-visible:outline-none"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          </div>
+                        )}
+
                         {isImageCell && !isLayoutMode && (
                           <button
                             type="button"
@@ -215,7 +477,7 @@ export function ResumeCanvas() {
                               isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100',
                             )}
                           >
-                            <Camera className="h-3 w-3 shrink-0" />
+                            <Camera className="h-3 w-3 shrink-0" aria-hidden="true" />
                             <span>更换照片</span>
                           </button>
                         )}

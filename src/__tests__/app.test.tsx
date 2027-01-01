@@ -61,4 +61,61 @@ describe('App - 工作台与打印视图集成测试', () => {
     expect(screen.getByText('插入图片 / 证件照')).toBeInTheDocument();
     expect(screen.getByText('当前模块照片')).toBeInTheDocument();
   });
+
+  it('中文输入法组合态按 Enter 不会误退出编辑，结束组合后再按 Enter 正常退出', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'MD' }));
+    const firstId = useResumeStore.getState().layout[0].i;
+    const cellEl = document.getElementById(firstId);
+    expect(cellEl).not.toBeNull();
+    fireEvent.click(cellEl!);
+
+    const textarea = screen.getByLabelText('编辑 Markdown 单元格内容');
+    fireEvent.compositionStart(textarea);
+    fireEvent.keyDown(textarea, { key: 'Enter' });
+    expect(useResumeStore.getState().selectedId).toBe(firstId);
+
+    fireEvent.compositionEnd(textarea);
+    fireEvent.keyDown(textarea, { key: 'Enter' });
+    expect(useResumeStore.getState().selectedId).toBeNull();
+  });
+
+  it('选中模块后可通过悬浮快捷栏进入排版模式并用单点微调按钮调整位置和高度', () => {
+    render(<App />);
+    const targetItem = useResumeStore.getState().layout[0];
+    const cellEl = document.getElementById(targetItem.i);
+    expect(cellEl).not.toBeNull();
+    fireEvent.click(cellEl!);
+
+    fireEvent.click(screen.getByRole('button', { name: '排版微调此模块' }));
+    expect(useResumeStore.getState().isLayoutMode).toBe(true);
+    expect(useResumeStore.getState().selectedId).toBe(targetItem.i);
+
+    const prevY = useResumeStore.getState().layout[0].y;
+    const prevH = useResumeStore.getState().layout[0].h;
+    fireEvent.click(screen.getByRole('button', { name: '下移一行' }));
+    fireEvent.click(screen.getByRole('button', { name: '增加高度' }));
+
+    expect(useResumeStore.getState().layout[0].y).toBe(prevY + 1);
+    expect(useResumeStore.getState().layout[0].h).toBe(prevH + 1);
+  });
+
+  it('插入超链接弹窗支持内联校验并在修正后清除错误', () => {
+    render(<App />);
+    const firstId = useResumeStore.getState().layout[0].i;
+    const cellEl = document.getElementById(firstId);
+    fireEvent.click(cellEl!);
+
+    fireEvent.click(screen.getByRole('button', { name: '插入超链接' }));
+    fireEvent.click(screen.getByRole('button', { name: '插入链接' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/请输入链接地址/);
+
+    const urlInput = screen.getByLabelText(/^链接地址/);
+    fireEvent.change(urlInput, { target: { value: 'javascript:alert(1)' } });
+    expect(screen.getByRole('alert')).toHaveTextContent(/链接协议不受支持/);
+
+    fireEvent.change(urlInput, { target: { value: 'github.com/splend21' } });
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByText(/https:\/\/github\.com\/splend21/)).toBeInTheDocument();
+  });
 });

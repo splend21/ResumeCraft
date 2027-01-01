@@ -106,7 +106,7 @@ export function TemplatePicker() {
           align="start"
           sideOffset={8}
           onClick={(e) => e.stopPropagation()}
-          className="z-[900] w-80 rounded-xl border border-slate-200/90 bg-white p-2 shadow-xl shadow-slate-900/10"
+          className="ui-popover-motion z-[900] w-80 rounded-xl border border-slate-200/90 bg-white p-2 shadow-xl shadow-slate-900/10"
         >
           <div className="px-2 py-1.5">
             <p className="text-xs font-semibold text-slate-900">选择简历模板</p>
@@ -119,12 +119,13 @@ export function TemplatePicker() {
                 <button
                   key={preset.id}
                   type="button"
+                  aria-current={isCurrent ? 'true' : undefined}
                   onClick={() => {
                     setOpen(false);
                     requestTemplateSwitch(preset.id);
                   }}
                   className={cn(
-                    'flex items-start gap-2.5 rounded-lg p-2 text-left transition-colors',
+                    'flex items-start gap-2.5 rounded-lg p-2 text-left transition-colors focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none',
                     isCurrent
                       ? 'bg-blue-50/80 ring-1 ring-inset ring-blue-200'
                       : 'hover:bg-slate-50',

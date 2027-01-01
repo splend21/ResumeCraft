@@ -30,6 +30,8 @@ export function ResumeCellContent({
 }: ResumeCellContentProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const editableSectionRef = useRef<HTMLElement>(null);
+  // 跟踪中文/日韩文输入法组合态，避免按 Enter 确认候选词时误退出单元格编辑
+  const isComposingRef = useRef(false);
   // 记录最后一次由本组件内部用户输入产生的 origin，用来区分外部工具栏格式化更新与用户自身打字
   const lastTypedOriginRef = useRef<string | null>(null);
 
@@ -87,6 +89,12 @@ export function ResumeCellContent({
         aria-label="编辑 Markdown 单元格内容"
         placeholder="输入 Markdown 内容，按 Enter 完成..."
         onClick={(e) => e.stopPropagation()}
+        onCompositionStart={() => {
+          isComposingRef.current = true;
+        }}
+        onCompositionEnd={() => {
+          isComposingRef.current = false;
+        }}
         onChange={(e) => {
           const singleLine = e.target.value.replace(/[\r\n]+/g, ' ');
           onCommitContent(item.i, singleLine, false);
@@ -95,6 +103,9 @@ export function ResumeCellContent({
           if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
             e.preventDefault();
             handleShortcutBold();
+            return;
+          }
+          if (e.nativeEvent.isComposing || isComposingRef.current || e.keyCode === 229) {
             return;
           }
           if (e.key === 'Enter' && !e.shiftKey) {
@@ -119,6 +130,12 @@ export function ResumeCellContent({
         suppressContentEditableWarning
         aria-label="编辑简历单元格内容"
         onClick={(e) => e.stopPropagation()}
+        onCompositionStart={() => {
+          isComposingRef.current = true;
+        }}
+        onCompositionEnd={() => {
+          isComposingRef.current = false;
+        }}
         onInput={(e) => {
           const inner = sanitizeResumeHtml(e.currentTarget.innerHTML);
           const classAttr = parsedOrigin.className ? ` class="${parsedOrigin.className}"` : '';
@@ -140,6 +157,9 @@ export function ResumeCellContent({
           if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
             e.preventDefault();
             handleShortcutBold();
+            return;
+          }
+          if (e.nativeEvent.isComposing || isComposingRef.current || e.keyCode === 229) {
             return;
           }
           const plain = (e.currentTarget.innerText ?? '').replace(/[\r\n]/g, '');

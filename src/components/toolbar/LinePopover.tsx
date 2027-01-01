@@ -6,6 +6,7 @@ import { ToolbarButton } from '../ui/ToolbarButton';
 
 interface LinePopoverProps {
   disabled: boolean;
+  disabledReason?: string;
   onApplyLine: (kind: LineKind) => void;
 }
 
@@ -26,7 +27,7 @@ const LINE_OPTIONS: {
   { kind: 'strongColorV', label: '加粗主题色竖线', direction: 'v', thick: true, themed: true },
 ];
 
-export function LinePopover({ disabled, onApplyLine }: LinePopoverProps) {
+export function LinePopover({ disabled, disabledReason, onApplyLine }: LinePopoverProps) {
   const themeColor = useResumeStore((s) => s.themeColor);
 
   return (
@@ -35,11 +36,12 @@ export function LinePopover({ disabled, onApplyLine }: LinePopoverProps) {
         <ToolbarButton
           tooltip="插入分割线（横线 / 竖线）"
           disabled={disabled}
+          disabledReason={disabledReason}
           preserveSelection
           onClick={(e) => e.stopPropagation()}
         >
-          <Minus className="h-4 w-4" />
-          <ChevronDown className="h-3 w-3 opacity-60" />
+          <Minus className="h-4 w-4" aria-hidden="true" />
+          <ChevronDown className="h-3 w-3 opacity-60" aria-hidden="true" />
         </ToolbarButton>
       </DropdownMenu.Trigger>
 
@@ -48,7 +50,7 @@ export function LinePopover({ disabled, onApplyLine }: LinePopoverProps) {
           align="center"
           sideOffset={8}
           onClick={(e) => e.stopPropagation()}
-          className="z-[900] w-48 rounded-xl border border-slate-200/90 bg-white p-1.5 shadow-xl shadow-slate-900/10"
+          className="ui-popover-motion z-[900] w-48 rounded-xl border border-slate-200/90 bg-white p-1.5 shadow-xl shadow-slate-900/10"
         >
           <DropdownMenu.Label className="px-2 py-1 text-[11px] font-medium text-slate-400">
             水平分割线

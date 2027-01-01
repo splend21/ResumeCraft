@@ -15,6 +15,7 @@ import { ToolbarButton } from '../ui/ToolbarButton';
 
 interface AlignPopoverProps {
   disabled: boolean;
+  disabledReason?: string;
   align: AlignState;
   onApplyAlign: (target: HorizontalAlign | VerticalAlign) => void;
 }
@@ -31,7 +32,7 @@ const VERTICAL_OPTIONS: { id: VerticalAlign; label: string; icon: typeof AlignSt
   { id: 'vEnd', label: '底对齐', icon: AlignEndVertical },
 ];
 
-export function AlignPopover({ disabled, align, onApplyAlign }: AlignPopoverProps) {
+export function AlignPopover({ disabled, disabledReason, align, onApplyAlign }: AlignPopoverProps) {
   const hasCustomAlign = Boolean(align.horizontal || align.vertical);
 
   return (
@@ -40,12 +41,13 @@ export function AlignPopover({ disabled, align, onApplyAlign }: AlignPopoverProp
         <ToolbarButton
           tooltip="对齐方式（水平 / 垂直可组合）"
           disabled={disabled}
+          disabledReason={disabledReason}
           active={!disabled && hasCustomAlign}
           preserveSelection
           onClick={(e) => e.stopPropagation()}
         >
-          <AlignHorizontalSpaceAround className="h-4 w-4" />
-          <ChevronDown className="h-3 w-3 opacity-60" />
+          <AlignHorizontalSpaceAround className="h-4 w-4" aria-hidden="true" />
+          <ChevronDown className="h-3 w-3 opacity-60" aria-hidden="true" />
         </ToolbarButton>
       </Popover.Trigger>
 
@@ -55,7 +57,7 @@ export function AlignPopover({ disabled, align, onApplyAlign }: AlignPopoverProp
           sideOffset={8}
           onClick={(e) => e.stopPropagation()}
           onOpenAutoFocus={(e) => e.preventDefault()}
-          className="z-[900] w-56 rounded-xl border border-slate-200/90 bg-white p-2.5 shadow-xl shadow-slate-900/10"
+          className="ui-popover-motion z-[900] w-56 rounded-xl border border-slate-200/90 bg-white p-2.5 shadow-xl shadow-slate-900/10"
         >
           <div>
             <p className="mb-1.5 px-1 text-[11px] font-medium text-slate-500">水平对齐</p>
@@ -67,16 +69,17 @@ export function AlignPopover({ disabled, align, onApplyAlign }: AlignPopoverProp
                   <button
                     key={opt.id}
                     type="button"
+                    aria-pressed={isActive}
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => onApplyAlign(opt.id)}
                     className={cn(
-                      'flex flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium transition-colors',
+                      'flex flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none',
                       isActive
                         ? 'bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-200'
                         : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950',
                     )}
                   >
-                    <Icon className="h-4 w-4" />
+                    <Icon className="h-4 w-4" aria-hidden="true" />
                     <span>{opt.label}</span>
                   </button>
                 );
@@ -94,16 +97,17 @@ export function AlignPopover({ disabled, align, onApplyAlign }: AlignPopoverProp
                   <button
                     key={opt.id}
                     type="button"
+                    aria-pressed={isActive}
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => onApplyAlign(opt.id)}
                     className={cn(
-                      'flex flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium transition-colors',
+                      'flex flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none',
                       isActive
                         ? 'bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-200'
                         : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950',
                     )}
                   >
-                    <Icon className="h-4 w-4" />
+                    <Icon className="h-4 w-4" aria-hidden="true" />
                     <span>{opt.label}</span>
                   </button>
                 );

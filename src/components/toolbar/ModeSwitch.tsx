@@ -31,29 +31,31 @@ export function ModeSwitch() {
     >
       <button
         type="button"
+        aria-pressed={mode === 'normal'}
         onClick={() => handleSwitch('normal')}
         className={cn(
-          'inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs font-medium whitespace-nowrap transition-colors sm:px-2',
+          'inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none sm:px-2',
           mode === 'normal'
             ? 'bg-white text-slate-900 shadow-xs'
             : 'text-slate-600 hover:text-slate-900',
         )}
       >
-        <Eye className="hidden h-3.5 w-3.5 sm:inline" />
+        <Eye className="hidden h-3.5 w-3.5 sm:inline" aria-hidden="true" />
         <span>可视化</span>
       </button>
 
       <button
         type="button"
+        aria-pressed={mode === 'markdown'}
         onClick={() => handleSwitch('markdown')}
         className={cn(
-          'inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs font-medium whitespace-nowrap transition-colors sm:px-2',
+          'inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none sm:px-2',
           mode === 'markdown'
             ? 'bg-white text-slate-900 shadow-xs'
             : 'text-slate-600 hover:text-slate-900',
         )}
       >
-        <Code2 className="hidden h-3.5 w-3.5 sm:inline" />
+        <Code2 className="hidden h-3.5 w-3.5 sm:inline" aria-hidden="true" />
         <span>MD</span>
       </button>
 
@@ -63,16 +65,16 @@ export function ModeSwitch() {
             type="button"
             title="双模式数据同步"
             aria-label="双模式数据同步"
-            className="ml-0.5 inline-flex h-7 w-6 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-white/70 hover:text-slate-900"
+            className="ml-0.5 inline-flex h-7 w-6 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-white/70 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none"
           >
-            <ArrowRightLeft className="h-3 w-3" />
+            <ArrowRightLeft className="h-3 w-3" aria-hidden="true" />
           </button>
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Content
             align="start"
             sideOffset={8}
-            className="z-[900] w-68 rounded-xl border border-slate-200 bg-white p-3 shadow-xl shadow-slate-900/10"
+            className="ui-popover-motion z-[900] w-68 rounded-xl border border-slate-200 bg-white p-3 shadow-xl shadow-slate-900/10"
           >
             <p className="text-xs font-semibold text-slate-900">双模式内容同步</p>
             <p className="mt-1 text-[11px] leading-relaxed text-slate-500">

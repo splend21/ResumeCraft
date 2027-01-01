@@ -1,6 +1,6 @@
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { useEffect, useMemo } from 'react';
-import { Toaster } from 'sonner';
+import { Toaster, toast } from 'sonner';
 import { ConfirmTemplateDialog } from './components/dialogs/ConfirmTemplateDialog';
 import { HelpDialog } from './components/dialogs/HelpDialog';
 import { LinkDialog } from './components/dialogs/LinkDialog';
@@ -50,14 +50,40 @@ export function App() {
         target?.tagName === 'INPUT' ||
         target?.tagName === 'TEXTAREA' ||
         target?.isContentEditable;
+      const hasOpenDialog =
+        store.isHelpOpen ||
+        store.isLinkDialogOpen ||
+        store.isPictureDialogOpen ||
+        store.pendingTemplateId !== null;
 
       // Ctrl/Cmd + P 拦截并切换至专业多页 A4 分页导出
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') {
-        if (!store.isPrintView) {
+        if (!store.isPrintView && !hasOpenDialog) {
           e.preventDefault();
           store.triggerPdfExport();
         }
         return;
+      }
+
+      if (hasOpenDialog) return;
+
+      // Ctrl/Cmd + =/-/0 控制简历画布缩放（避免破坏浏览器固定栏比例）
+      if ((e.ctrlKey || e.metaKey) && !store.isPrintView) {
+        if (e.key === '=' || e.key === '+') {
+          e.preventDefault();
+          store.setZoom(store.zoom + 0.1);
+          return;
+        }
+        if (e.key === '-') {
+          e.preventDefault();
+          store.setZoom(store.zoom - 0.1);
+          return;
+        }
+        if (e.key === '0') {
+          e.preventDefault();
+          store.setZoom(1);
+          return;
+        }
       }
 
       // Esc 依次退出预览 / 排版模式 / 选中单元格
@@ -77,14 +103,45 @@ export function App() {
       }
 
       // Alt + L 快速切换排版模式
-      if (e.altKey && e.key.toLowerCase() === 'l') {
+      if (e.altKey && e.key.toLowerCase() === 'l' && !store.isPrintView) {
         e.preventDefault();
         store.toggleLayoutMode();
         return;
       }
 
-      // 非输入框焦点时的全局撤销/重做
-      if (!isEditingInput && (e.ctrlKey || e.metaKey)) {
+      // 排版模式键盘替代微调（WCAG 2.2 dragging-alternative）：方向键移动，Shift+方向键缩放，Delete 删除
+      if (!isEditingInput && !store.isPrintView && store.isLayoutMode && store.selectedId) {
+        const deltaMap: Record<string, [number, number]> = {
+          ArrowLeft: [-1, 0],
+          ArrowRight: [1, 0],
+          ArrowUp: [0, -1],
+          ArrowDown: [0, 1],
+        };
+        const delta = deltaMap[e.key];
+        if (delta) {
+          e.preventDefault();
+          if (e.shiftKey) {
+            store.resizeSelectedItem(delta[0], delta[1]);
+          } else {
+            store.nudgeSelectedItem(delta[0], delta[1]);
+          }
+          return;
+        }
+        if (e.key === 'Delete' || e.key === 'Backspace') {
+          e.preventDefault();
+          store.removeSelectedItem();
+          toast.success('已删除模块', {
+            action: {
+              label: '撤销',
+              onClick: () => useResumeStore.getState().undo(),
+            },
+          });
+          return;
+        }
+      }
+
+      // 非输入框焦点时的全局撤销/重做与快捷复制
+      if (!isEditingInput && !store.isPrintView && (e.ctrlKey || e.metaKey)) {
         const key = e.key.toLowerCase();
         if (key === 'z' && !e.shiftKey) {
           e.preventDefault();
@@ -92,6 +149,14 @@ export function App() {
         } else if ((key === 'z' && e.shiftKey) || key === 'y') {
           e.preventDefault();
           store.redo();
+        } else if (key === 'd' && store.selectedId) {
+          e.preventDefault();
+          const res = store.duplicateSelectedItem();
+          if (!res.ok && res.error) {
+            toast.error(res.error);
+          } else {
+            toast.success('已复制当前模块');
+          }
         }
       }
     };

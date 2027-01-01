@@ -22,20 +22,25 @@ export function ConfirmTemplateDialog() {
 
   const handleConfirm = () => {
     confirmTemplateSwitch();
-    toast.success(`已切换至「${target?.name ?? '新模板'}」（支持 Ctrl+Z 撤销恢复）`);
+    toast.success(`已切换至「${target?.name ?? '新模板'}」`, {
+      action: {
+        label: '撤销恢复',
+        onClick: () => useResumeStore.getState().undo(),
+      },
+    });
   };
 
   return (
     <Dialog.Root open={isOpen} onOpenChange={(open) => !open && cancelTemplateSwitch()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[950] bg-slate-900/40 backdrop-blur-[2px]" />
+        <Dialog.Overlay className="ui-overlay-motion fixed inset-0 z-[950] bg-slate-900/40 backdrop-blur-[2px]" />
         <Dialog.Content
           onClick={(e) => e.stopPropagation()}
-          className="fixed top-1/2 left-1/2 z-[960] w-[92vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl"
+          className="ui-dialog-motion fixed top-1/2 left-1/2 z-[960] w-[92vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl focus:outline-none"
         >
           <div className="flex items-start gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-              <AlertTriangle className="h-5 w-5" />
+              <AlertTriangle className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
               <Dialog.Title className="text-sm font-semibold text-slate-900">
@@ -51,9 +56,9 @@ export function ConfirmTemplateDialog() {
             <button
               type="button"
               onClick={handleBackupFirst}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none"
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
               先导出备份
             </button>
 
@@ -61,7 +66,7 @@ export function ConfirmTemplateDialog() {
               <Dialog.Close asChild>
                 <button
                   type="button"
-                  className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                  className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none"
                 >
                   取消
                 </button>
@@ -69,7 +74,7 @@ export function ConfirmTemplateDialog() {
               <button
                 type="button"
                 onClick={handleConfirm}
-                className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-blue-700"
+                className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500/60 focus-visible:ring-offset-1 focus-visible:outline-none active:scale-[0.98]"
               >
                 确定切换
               </button>

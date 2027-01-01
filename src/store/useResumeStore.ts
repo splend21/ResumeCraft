@@ -63,6 +63,8 @@ export interface ResumeStoreState {
   // 布局与内容变更
   updateCellContent: (id: string, content: string, recordHistory?: boolean) => void;
   updateGridPositions: (gridLayout: Layout[]) => void;
+  nudgeSelectedItem: (dx: number, dy: number) => void;
+  resizeSelectedItem: (dw: number, dh: number) => void;
   addGridItem: () => { ok: boolean; error?: string; id?: string };
   duplicateSelectedItem: () => { ok: boolean; error?: string; id?: string };
   removeSelectedItem: () => void;
@@ -140,7 +142,8 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
         const next = typeof force === 'boolean' ? force : !state.isLayoutMode;
         return {
           isLayoutMode: next,
-          selectedId: next ? null : state.selectedId,
+          // 进入排版模式保留当前选中模块以便直接微调，退出排版模式取消选中回归干净视图
+          selectedId: next ? state.selectedId : null,
         };
       }),
 
@@ -217,6 +220,38 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
         return;
       }
 
+      commitLayout(nextLayout, { recordHistory: true });
+    },
+
+    nudgeSelectedItem: (dx, dy) => {
+      const { layout, selectedId } = get();
+      if (!selectedId) return;
+      const target = layout.find((item) => item.i === selectedId);
+      if (!target) return;
+
+      const nextX = Math.max(0, Math.min(24 - target.w, target.x + dx));
+      const nextY = Math.max(0, target.y + dy);
+      if (nextX === target.x && nextY === target.y) return;
+
+      const nextLayout = layout.map((item) =>
+        item.i === selectedId ? { ...item, x: nextX, y: nextY } : item,
+      );
+      commitLayout(nextLayout, { recordHistory: true });
+    },
+
+    resizeSelectedItem: (dw, dh) => {
+      const { layout, selectedId } = get();
+      if (!selectedId) return;
+      const target = layout.find((item) => item.i === selectedId);
+      if (!target) return;
+
+      const nextW = Math.max(1, Math.min(24 - target.x, target.w + dw));
+      const nextH = Math.max(1, target.h + dh);
+      if (nextW === target.w && nextH === target.h) return;
+
+      const nextLayout = layout.map((item) =>
+        item.i === selectedId ? { ...item, w: nextW, h: nextH } : item,
+      );
       commitLayout(nextLayout, { recordHistory: true });
     },
 
