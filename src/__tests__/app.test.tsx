@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { PrintResume } from '../components/resume/PrintResume';
@@ -202,5 +202,25 @@ describe('App - 工作台与打印视图集成测试', () => {
     const secondCtxAllowed = fireEvent.contextMenu(mainEl);
     expect(secondCtxAllowed).toBe(false);
     expect(useResumeStore.getState().isLayoutMode).toBe(false);
+  });
+
+  it('从模板 1 切换至自定义后按 Ctrl+Z，画布与顶栏模板按钮状态同步恢复为模板 1', () => {
+    render(<App />);
+    const tplButton = screen.getByRole('button', { name: '选择简历模板' });
+    expect(tplButton).toHaveTextContent('模板 1');
+
+    act(() => {
+      useResumeStore.getState().requestTemplateSwitch(0);
+      useResumeStore.getState().confirmTemplateSwitch();
+    });
+    expect(tplButton).toHaveTextContent('自定义');
+
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+    expect(tplButton).toHaveTextContent('模板 1');
+    expect(useResumeStore.getState().layout.length).toBeGreaterThan(0);
+
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true, shiftKey: true });
+    expect(tplButton).toHaveTextContent('自定义');
+    expect(useResumeStore.getState().layout).toHaveLength(0);
   });
 });

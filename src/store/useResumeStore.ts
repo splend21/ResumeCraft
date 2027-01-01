@@ -61,6 +61,11 @@ function resolveGridCollisions(layout: ResumeItem[], anchorId: string): ResumeIt
 
 export type ModulePresetKind = 'text' | 'section' | 'bullet' | 'divider' | 'avatar';
 
+export interface HistorySnapshot {
+  layout: ResumeItem[];
+  templateNum: number;
+}
+
 export interface ResumeStoreState {
   layout: ResumeItem[];
   nextCount: number;
@@ -82,9 +87,9 @@ export interface ResumeStoreState {
   /** 最近一次写入 localStorage 是否因配额溢出或权限被拒而失败 */
   storageSaveFailed: boolean;
 
-  // 撤销 / 重做历史栈
-  past: ResumeItem[][];
-  future: ResumeItem[][];
+  // 撤销 / 重做历史栈（同步记录画布布局与模板编号，避免撤销切模板后按钮状态脱节）
+  past: HistorySnapshot[];
+  future: HistorySnapshot[];
 
   // 弹窗状态
   isHelpOpen: boolean;
@@ -149,7 +154,12 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
       layout: nextLayout,
       lastSavedAt: saved ? Date.now() : state.lastSavedAt,
       storageSaveFailed: !saved,
-      past: recordHistory ? [...state.past.slice(-(MAX_HISTORY - 1)), cloneLayout(current)] : state.past,
+      past: recordHistory
+        ? [
+            ...state.past.slice(-(MAX_HISTORY - 1)),
+            { layout: cloneLayout(current), templateNum: state.templateNum },
+          ]
+        : state.past,
       future: recordHistory ? [] : state.future,
       ...extra,
     }));
@@ -500,14 +510,18 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
     },
 
     undo: () => {
-      const { past, layout, future } = get();
+      const { past, layout, templateNum, future } = get();
       if (past.length === 0) return;
       const previous = past[past.length - 1];
-      const saved = saveLayoutToStorage(previous);
+      const saved = saveLayoutToStorage(previous.layout);
+      if (previous.templateNum !== templateNum) {
+        saveTemplateToStorage(previous.templateNum);
+      }
       set((state) => ({
-        layout: previous,
+        layout: previous.layout,
+        templateNum: previous.templateNum,
         past: past.slice(0, -1),
-        future: [cloneLayout(layout), ...future].slice(0, MAX_HISTORY),
+        future: [{ layout: cloneLayout(layout), templateNum }, ...future].slice(0, MAX_HISTORY),
         selectedId: null,
         lastSavedAt: saved ? Date.now() : state.lastSavedAt,
         storageSaveFailed: !saved,
@@ -515,14 +529,18 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
     },
 
     redo: () => {
-      const { future, layout, past } = get();
+      const { future, layout, templateNum, past } = get();
       if (future.length === 0) return;
       const next = future[0];
-      const saved = saveLayoutToStorage(next);
+      const saved = saveLayoutToStorage(next.layout);
+      if (next.templateNum !== templateNum) {
+        saveTemplateToStorage(next.templateNum);
+      }
       set((state) => ({
-        layout: next,
+        layout: next.layout,
+        templateNum: next.templateNum,
         future: future.slice(1),
-        past: [...past, cloneLayout(layout)].slice(-MAX_HISTORY),
+        past: [...past, { layout: cloneLayout(layout), templateNum }].slice(-MAX_HISTORY),
         selectedId: null,
         lastSavedAt: saved ? Date.now() : state.lastSavedAt,
         storageSaveFailed: !saved,

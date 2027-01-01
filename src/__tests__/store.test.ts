@@ -65,6 +65,18 @@ describe('useResumeStore - 状态管理与撤销重做', () => {
     expect(useResumeStore.getState().templateNum).toBe(0);
     expect(useResumeStore.getState().layout).toHaveLength(0);
     expect(window.localStorage.getItem(STORAGE_TEMPLATE_NUM)).toBe('0');
+
+    // 撤销模板切换时，画布内容、templateNum 与 localStorage 中的模板编号同步恢复
+    useResumeStore.getState().undo();
+    expect(useResumeStore.getState().templateNum).toBe(1);
+    expect(useResumeStore.getState().layout).toHaveLength(1);
+    expect(window.localStorage.getItem(STORAGE_TEMPLATE_NUM)).toBe('1');
+
+    // 重做模板切换时，画布内容与模板编号同步切回自定义（0）
+    useResumeStore.getState().redo();
+    expect(useResumeStore.getState().templateNum).toBe(0);
+    expect(useResumeStore.getState().layout).toHaveLength(0);
+    expect(window.localStorage.getItem(STORAGE_TEMPLATE_NUM)).toBe('0');
   });
 
   it('主题色与编辑模式均正确持久化至 localStorage', () => {
