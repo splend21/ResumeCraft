@@ -45,19 +45,31 @@ export function App() {
 
     const handleKeyDown = (e: KeyboardEvent) => {
       const store = useResumeStore.getState();
-      const target = e.target as HTMLElement | null;
-      const isEditingInput =
-        target?.tagName === 'INPUT' ||
-        target?.tagName === 'TEXTAREA' ||
-        target?.isContentEditable;
+      const targetEl = e.target instanceof Element ? e.target : null;
+      const targetHtmlEl = e.target instanceof HTMLElement ? e.target : null;
+      const isInsideResumeCell = Boolean(targetEl?.closest('.resume-cell'));
+      const isEditingInput = Boolean(
+        targetHtmlEl &&
+          (targetHtmlEl.tagName === 'INPUT' ||
+            targetHtmlEl.tagName === 'TEXTAREA' ||
+            targetHtmlEl.isContentEditable),
+      );
+      // 外部表单输入框（如取色器/弹窗内的 input）保留浏览器原生撤销，画布单元格内统一走 Store 撤销栈
+      const isExternalInput = isEditingInput && !isInsideResumeCell;
       const hasOpenDialog =
         store.isHelpOpen ||
         store.isLinkDialogOpen ||
         store.isPictureDialogOpen ||
         store.pendingTemplateId !== null;
 
+      const lowerKey = e.key.toLowerCase();
+      const isP = lowerKey === 'p' || e.code === 'KeyP';
+      const isZ = lowerKey === 'z' || e.code === 'KeyZ';
+      const isY = lowerKey === 'y' || e.code === 'KeyY';
+      const isD = lowerKey === 'd' || e.code === 'KeyD';
+
       // Ctrl/Cmd + P 拦截并切换至专业多页 A4 分页导出
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') {
+      if ((e.ctrlKey || e.metaKey) && isP) {
         if (!store.isPrintView && !hasOpenDialog) {
           e.preventDefault();
           store.triggerPdfExport();
@@ -133,16 +145,21 @@ export function App() {
         }
       }
 
-      // 非输入框焦点时的全局撤销/重做与快捷复制
-      if (!isEditingInput && !store.isPrintView && (e.ctrlKey || e.metaKey)) {
-        const key = e.key.toLowerCase();
-        if (key === 'z' && !e.shiftKey) {
+      // 画布与单元格内均支持全局撤销/重做与快捷复制（仅避开外部独立表单输入框、Alt 组合键与输入法组合态）
+      if (
+        !isExternalInput &&
+        !e.isComposing &&
+        !e.altKey &&
+        !store.isPrintView &&
+        (e.ctrlKey || e.metaKey)
+      ) {
+        if (isZ && !e.shiftKey) {
           e.preventDefault();
           store.undo();
-        } else if ((key === 'z' && e.shiftKey) || key === 'y') {
+        } else if ((isZ && e.shiftKey) || isY) {
           e.preventDefault();
           store.redo();
-        } else if (key === 'd' && store.selectedId) {
+        } else if (isD && store.selectedId) {
           e.preventDefault();
           const res = store.duplicateSelectedItem();
           if (!res.ok && res.error) {

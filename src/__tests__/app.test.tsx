@@ -223,4 +223,33 @@ describe('App - 工作台与打印视图集成测试', () => {
     expect(tplButton).toHaveTextContent('自定义');
     expect(useResumeStore.getState().layout).toHaveLength(0);
   });
+
+  it('焦点位于 Markdown 与可视化单元格编辑态内时，直接按 Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y 均可撤销与重做', () => {
+    render(<App />);
+    const initialCount = useResumeStore.getState().layout.length;
+
+    // 1. 可视化模式：新增模块后焦点留在 contentEditable 单元格内，直接 Ctrl+Z 撤销、Ctrl+Shift+Z 重做
+    fireEvent.click(screen.getByRole('button', { name: '新增内容模块' }));
+    expect(useResumeStore.getState().layout).toHaveLength(initialCount + 1);
+    const editableCell = screen.getByLabelText('编辑简历单元格内容');
+
+    fireEvent.keyDown(editableCell, { key: 'z', code: 'KeyZ', ctrlKey: true });
+    expect(useResumeStore.getState().layout).toHaveLength(initialCount);
+
+    fireEvent.keyDown(window, { key: 'z', code: 'KeyZ', ctrlKey: true, shiftKey: true });
+    expect(useResumeStore.getState().layout).toHaveLength(initialCount + 1);
+
+    // 2. Markdown 模式：焦点停留在单元格 textarea 内，直接按 Ctrl+Z 撤销、Ctrl+Y 重做
+    fireEvent.click(screen.getByRole('button', { name: 'MD' }));
+    const countBeforeMdAdd = useResumeStore.getState().layout.length;
+    fireEvent.click(screen.getByRole('button', { name: '新增内容模块' }));
+    expect(useResumeStore.getState().layout).toHaveLength(countBeforeMdAdd + 1);
+    const textarea = screen.getByLabelText('编辑 Markdown 单元格内容');
+
+    fireEvent.keyDown(textarea, { key: 'z', code: 'KeyZ', ctrlKey: true });
+    expect(useResumeStore.getState().layout).toHaveLength(countBeforeMdAdd);
+
+    fireEvent.keyDown(window, { key: 'y', code: 'KeyY', ctrlKey: true });
+    expect(useResumeStore.getState().layout).toHaveLength(countBeforeMdAdd + 1);
+  });
 });
