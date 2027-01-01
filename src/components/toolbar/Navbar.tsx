@@ -1,7 +1,6 @@
 import {
   Eye,
   FileText,
-  HelpCircle,
   LayoutGrid,
   Plus,
   Redo2,
@@ -26,7 +25,6 @@ export function Navbar() {
   const undo = useResumeStore((s) => s.undo);
   const redo = useResumeStore((s) => s.redo);
   const enterPrintPreview = useResumeStore((s) => s.enterPrintPreview);
-  const setHelpOpen = useResumeStore((s) => s.setHelpOpen);
 
   const handleAddGrid = () => {
     const res = addGridItem();
@@ -63,14 +61,6 @@ export function Navbar() {
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          <ToolbarButton
-            tooltip="使用帮助与快捷键"
-            onClick={() => setHelpOpen(true)}
-            className="hidden sm:inline-flex"
-          >
-            <HelpCircle className="h-4 w-4" />
-          </ToolbarButton>
-
           <ToolbarButton
             tooltip="A4 多页分页预览"
             onClick={enterPrintPreview}
