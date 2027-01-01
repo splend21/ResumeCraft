@@ -14,6 +14,7 @@ import {
   parseAlignClasses,
   sanitizeResumeHtml,
 } from './markdown';
+import type { TextSelectionRange } from './selection';
 
 export interface FormatResult {
   content: string;
@@ -70,18 +71,51 @@ export function inspectBlockFormat(content: string, mode: EditMode): ActiveBlock
 }
 
 /**
- * 在指定文本范围内对选定片段执行标签包裹或取消包裹
+ * 在指定文本范围内对选定片段执行标签包裹或取消包裹（支持精确字符范围避免重复词误替换）
  */
 function wrapOrToggleInlineMarkdown(
   content: string,
   selectedText: string,
   marker: string,
+  selectionRange?: TextSelectionRange | null,
 ): FormatResult {
   if (!selectedText) {
-    return { content: `${content}${marker}${marker}` };
+    const [body, align] = extractAlignFromMarkdown(content);
+    return { content: `${body}${marker}${marker}${buildAlignSuffix(align)}` };
   }
 
-  // 如果选中的就是已经被包裹好的文本（如 **foo**），则取消包裹
+  // 优先使用精确字符起止范围定位（解决重复词总是误改第一个的问题）
+  if (
+    selectionRange &&
+    selectionRange.start >= 0 &&
+    selectionRange.end > selectionRange.start &&
+    content.slice(selectionRange.start, selectionRange.end) === selectedText
+  ) {
+    const { start, end } = selectionRange;
+    const len = marker.length;
+
+    // 选区本身已包含首尾 marker（如选中 "**Go**"）-> 取消包裹
+    if (selectedText.startsWith(marker) && selectedText.endsWith(marker) && selectedText.length > len * 2) {
+      return {
+        content: content.slice(0, start) + selectedText.slice(len, -len) + content.slice(end),
+      };
+    }
+
+    // 选区两侧紧贴 marker -> 取消包裹
+    const before = content.slice(Math.max(0, start - len), start);
+    const after = content.slice(end, end + len);
+    if (before === marker && after === marker) {
+      return {
+        content: content.slice(0, start - len) + selectedText + content.slice(end + len),
+      };
+    }
+
+    return {
+      content: content.slice(0, start) + marker + selectedText + marker + content.slice(end),
+    };
+  }
+
+  // 兼容未提供 selectionRange 的直接调用：如果选中的已被包裹，则取消包裹
   const wrappedSelf = `${marker}${selectedText}${marker}`;
   const wrappedIdx = content.indexOf(wrappedSelf);
   if (wrappedIdx !== -1) {
@@ -95,10 +129,10 @@ function wrapOrToggleInlineMarkdown(
 
   const idx = content.indexOf(selectedText);
   if (idx === -1) {
-    return { content: `${content}${marker}${selectedText}${marker}` };
+    const [body, align] = extractAlignFromMarkdown(content);
+    return { content: `${body}${marker}${selectedText}${marker}${buildAlignSuffix(align)}` };
   }
 
-  // 检查选中词两侧是否紧贴 marker
   const before = content.slice(Math.max(0, idx - marker.length), idx);
   const after = content.slice(idx + selectedText.length, idx + selectedText.length + marker.length);
   if (before === marker && after === marker) {
@@ -117,13 +151,83 @@ function wrapOrToggleInlineMarkdown(
 }
 
 /**
- * 在普通模式 HTML 中对选中纯文本执行内联标签包裹/切换（strong / code / a）
+ * 在普通模式 DOM 中按字符偏移（优先）或首次匹配定位要替换的文本节点与节点内局部偏移
+ */
+function findTargetTextSlice(
+  section: HTMLElement,
+  selectedText: string,
+  selectionRange?: TextSelectionRange | null,
+): { textNode: Text; localStart: number } | null {
+  const doc = section.ownerDocument;
+  const walker = doc.createTreeWalker(section, NodeFilter.SHOW_TEXT);
+  let textNode = walker.nextNode() as Text | null;
+
+  if (selectionRange && selectionRange.end > selectionRange.start) {
+    let offset = 0;
+    while (textNode) {
+      const val = textNode.nodeValue ?? '';
+      const nodeEnd = offset + val.length;
+      if (selectionRange.start >= offset && selectionRange.end <= nodeEnd) {
+        const localStart = selectionRange.start - offset;
+        if (val.slice(localStart, localStart + selectedText.length) === selectedText) {
+          return { textNode, localStart };
+        }
+      }
+      offset = nodeEnd;
+      textNode = walker.nextNode() as Text | null;
+    }
+  }
+
+  // 回退为按文本首次匹配（兼容未传 selectionRange 的调用）
+  const fallbackWalker = doc.createTreeWalker(section, NodeFilter.SHOW_TEXT);
+  let node = fallbackWalker.nextNode() as Text | null;
+  while (node) {
+    const val = node.nodeValue ?? '';
+    const idx = val.indexOf(selectedText);
+    if (idx !== -1) {
+      return { textNode: node, localStart: idx };
+    }
+    node = fallbackWalker.nextNode() as Text | null;
+  }
+
+  return null;
+}
+
+/**
+ * 查找精确匹配当前选区偏移的已存在内联标签（用于重复词场景精准 Toggle，不误拆前一个）
+ */
+function findExistingTagAtSelection(
+  section: HTMLElement,
+  tagName: 'strong' | 'code',
+  selectedText: string,
+  selectionRange?: TextSelectionRange | null,
+): Element | null {
+  const existingTags = Array.from(section.querySelectorAll(tagName));
+  if (existingTags.length === 0) return null;
+
+  if (selectionRange && selectionRange.end > selectionRange.start) {
+    const targetSlice = findTargetTextSlice(section, selectedText, selectionRange);
+    if (targetSlice) {
+      const parentTag = targetSlice.textNode.parentElement?.closest(tagName);
+      if (parentTag && parentTag.textContent === selectedText) {
+        return parentTag;
+      }
+    }
+    return null;
+  }
+
+  return existingTags.find((el) => el.textContent === selectedText) ?? null;
+}
+
+/**
+ * 在普通模式 HTML 中对选中纯文本执行内联标签包裹/切换（strong / code）
  */
 function wrapOrToggleInlineNormal(
   originHtml: string,
   selectedText: string,
   tagName: 'strong' | 'code',
   conflictMessage: string,
+  selectionRange?: TextSelectionRange | null,
 ): FormatResult {
   if (!selectedText) {
     return { content: originHtml, error: '请先在单元格内选中一段文本' };
@@ -131,45 +235,35 @@ function wrapOrToggleInlineNormal(
 
   const { section } = parseNormalDocument(originHtml);
 
-  // 检查是否刚好选中了某个同名标签的完整文本 -> 触发取消包裹（Toggle）
-  const existingTags = Array.from(section.querySelectorAll(tagName));
-  for (const el of existingTags) {
-    if (el.textContent === selectedText) {
-      const parent = el.parentNode;
-      if (parent) {
-        while (el.firstChild) {
-          parent.insertBefore(el.firstChild, el);
-        }
-        parent.removeChild(el);
-        return { content: serializeSection(section) };
-      }
+  // 检查是否刚好选中了当前位置同名标签的完整文本 -> 触发取消包裹（Toggle）
+  const matchedTag = findExistingTagAtSelection(section, tagName, selectedText, selectionRange);
+  if (matchedTag && matchedTag.parentNode) {
+    const parent = matchedTag.parentNode;
+    while (matchedTag.firstChild) {
+      parent.insertBefore(matchedTag.firstChild, matchedTag);
     }
+    parent.removeChild(matchedTag);
+    return { content: serializeSection(section) };
   }
 
-  // 否则在 HTML 字符串中安全查找文本节点进行包裹
-  const walker = document.createTreeWalker(section, NodeFilter.SHOW_TEXT);
-  let textNode: Text | null = walker.nextNode() as Text | null;
-  while (textNode) {
-    const val = textNode.nodeValue ?? '';
-    const idx = val.indexOf(selectedText);
-    if (idx !== -1) {
-      // 如果已在同名标签内，不重复包裹
-      if (textNode.parentElement?.closest(tagName)) {
-        return { content: serializeSection(section) };
-      }
-      const before = val.slice(0, idx);
-      const after = val.slice(idx + selectedText.length);
-      const doc = section.ownerDocument;
-      const frag = doc.createDocumentFragment();
-      if (before) frag.appendChild(doc.createTextNode(before));
-      const wrapper = doc.createElement(tagName);
-      wrapper.textContent = selectedText;
-      frag.appendChild(wrapper);
-      if (after) frag.appendChild(doc.createTextNode(after));
-      textNode.parentNode?.replaceChild(frag, textNode);
+  const targetSlice = findTargetTextSlice(section, selectedText, selectionRange);
+  if (targetSlice) {
+    const { textNode, localStart } = targetSlice;
+    if (textNode.parentElement?.closest(tagName)) {
       return { content: serializeSection(section) };
     }
-    textNode = walker.nextNode() as Text | null;
+    const val = textNode.nodeValue ?? '';
+    const before = val.slice(0, localStart);
+    const after = val.slice(localStart + selectedText.length);
+    const doc = section.ownerDocument;
+    const frag = doc.createDocumentFragment();
+    if (before) frag.appendChild(doc.createTextNode(before));
+    const wrapper = doc.createElement(tagName);
+    wrapper.textContent = selectedText;
+    frag.appendChild(wrapper);
+    if (after) frag.appendChild(doc.createTextNode(after));
+    textNode.parentNode?.replaceChild(frag, textNode);
+    return { content: serializeSection(section) };
   }
 
   return { content: originHtml, error: conflictMessage };
@@ -184,7 +278,7 @@ export function applyHeading(content: string, mode: EditMode, level: HeadingLeve
     const trimmed = body.trimStart();
     const quotePrefix = trimmed.startsWith('> ') ? '> ' : trimmed.startsWith('>') ? '> ' : '';
     const withoutQuote = quotePrefix ? trimmed.replace(/^>\s*/, '') : trimmed;
-    const stripped = withoutQuote.replace(/^#{1,6}\s+/, '');
+    const stripped = withoutQuote.replace(/^#{1,6}\s+/, '').replace(/^-\s+/, '');
     const headingPrefix = level === 'h1' ? '# ' : level === 'h2' ? '## ' : '';
     const alignSuffix = buildAlignSuffix(align);
     return { content: `${quotePrefix}${headingPrefix}${stripped}${alignSuffix}` };
@@ -194,7 +288,9 @@ export function applyHeading(content: string, mode: EditMode, level: HeadingLeve
   const blockquote = section.querySelector('blockquote');
   const container: HTMLElement = blockquote ?? section;
   const existingHeading = container.querySelector('h1, h2, p');
-  const innerHtml = existingHeading ? existingHeading.innerHTML : container.innerHTML;
+  const existingListItem = container.querySelector('ul > li, ol > li');
+  const innerHtml =
+    existingHeading?.innerHTML ?? existingListItem?.innerHTML ?? container.innerHTML;
 
   if (level === 'h1') {
     container.innerHTML = `<h1>${innerHtml}</h1>`;
@@ -210,15 +306,21 @@ export function applyHeading(content: string, mode: EditMode, level: HeadingLeve
 /**
  * 2. 加粗
  */
-export function applyBold(content: string, mode: EditMode, selectedText: string): FormatResult {
+export function applyBold(
+  content: string,
+  mode: EditMode,
+  selectedText: string,
+  selectionRange?: TextSelectionRange | null,
+): FormatResult {
   if (mode === 'markdown') {
-    return wrapOrToggleInlineMarkdown(content, selectedText, '**');
+    return wrapOrToggleInlineMarkdown(content, selectedText, '**', selectionRange);
   }
   return wrapOrToggleInlineNormal(
     content,
     selectedText,
     'strong',
     '选中文本跨越了多个样式标签，请尽量只选中纯文本段落后再加粗',
+    selectionRange,
   );
 }
 
@@ -229,15 +331,17 @@ export function applyThemeBucket(
   content: string,
   mode: EditMode,
   selectedText: string,
+  selectionRange?: TextSelectionRange | null,
 ): FormatResult {
   if (mode === 'markdown') {
-    return wrapOrToggleInlineMarkdown(content, selectedText, '`');
+    return wrapOrToggleInlineMarkdown(content, selectedText, '`', selectionRange);
   }
   return wrapOrToggleInlineNormal(
     content,
     selectedText,
     'code',
     '选中文本跨越了多个样式标签，请尽量只选中纯文本段落后再应用主题色',
+    selectionRange,
   );
 }
 
@@ -344,7 +448,7 @@ export function applyLine(content: string, mode: EditMode, kind: LineKind): Form
 }
 
 /**
- * 8. 插入链接（规范化 URL，防止 javascript: 协议注入）
+ * 8. 插入链接（规范化 URL，防止 javascript: / data: 协议注入）
  */
 export function normalizeLinkUrl(rawUrl: string): string | null {
   const trimmed = rawUrl.trim();
@@ -363,6 +467,7 @@ export function applyLink(
   mode: EditMode,
   selectedText: string,
   rawUrl: string,
+  selectionRange?: TextSelectionRange | null,
 ): FormatResult {
   const url = normalizeLinkUrl(rawUrl);
   if (!url) {
@@ -372,6 +477,20 @@ export function applyLink(
   const label = selectedText.trim() || url;
 
   if (mode === 'markdown') {
+    if (
+      selectedText &&
+      selectionRange &&
+      selectionRange.start >= 0 &&
+      selectionRange.end > selectionRange.start &&
+      content.slice(selectionRange.start, selectionRange.end) === selectedText
+    ) {
+      return {
+        content:
+          content.slice(0, selectionRange.start) +
+          `[${selectedText}](${url})` +
+          content.slice(selectionRange.end),
+      };
+    }
     if (selectedText && content.includes(selectedText)) {
       const idx = content.indexOf(selectedText);
       return {
@@ -381,34 +500,31 @@ export function applyLink(
           content.slice(idx + selectedText.length),
       };
     }
-    return { content: `${content}[${label}](${url})` };
+    const [body, align] = extractAlignFromMarkdown(content);
+    return { content: `${body}[${label}](${url})${buildAlignSuffix(align)}` };
   }
 
   const { section } = parseNormalDocument(content);
   const doc = section.ownerDocument;
 
   if (selectedText) {
-    const walker = doc.createTreeWalker(section, NodeFilter.SHOW_TEXT);
-    let textNode: Text | null = walker.nextNode() as Text | null;
-    while (textNode) {
+    const targetSlice = findTargetTextSlice(section, selectedText, selectionRange);
+    if (targetSlice) {
+      const { textNode, localStart } = targetSlice;
       const val = textNode.nodeValue ?? '';
-      const idx = val.indexOf(selectedText);
-      if (idx !== -1) {
-        const before = val.slice(0, idx);
-        const after = val.slice(idx + selectedText.length);
-        const frag = doc.createDocumentFragment();
-        if (before) frag.appendChild(doc.createTextNode(before));
-        const a = doc.createElement('a');
-        a.href = url;
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-        a.textContent = selectedText;
-        frag.appendChild(a);
-        if (after) frag.appendChild(doc.createTextNode(after));
-        textNode.parentNode?.replaceChild(frag, textNode);
-        return { content: serializeSection(section) };
-      }
-      textNode = walker.nextNode() as Text | null;
+      const before = val.slice(0, localStart);
+      const after = val.slice(localStart + selectedText.length);
+      const frag = doc.createDocumentFragment();
+      if (before) frag.appendChild(doc.createTextNode(before));
+      const a = doc.createElement('a');
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = selectedText;
+      frag.appendChild(a);
+      if (after) frag.appendChild(doc.createTextNode(after));
+      textNode.parentNode?.replaceChild(frag, textNode);
+      return { content: serializeSection(section) };
     }
   }
 
@@ -424,7 +540,7 @@ export function applyLink(
 }
 
 /**
- * 9. 插入图片（支持本地压缩后的 Base64 DataURL 与 HTTPS 外链）
+ * 9. 插入图片（支持本地压缩后的 Base64 DataURL 与 HTTPS 外链，DOM API 构造防属性注入）
  */
 export function applyPicture(
   content: string,
@@ -447,30 +563,37 @@ export function applyPicture(
     return { content: `![${alt}](${safeSrc})${buildAlignSuffix(align)}` };
   }
 
-  const { section } = parseNormalDocument(content);
-  const safeAlt = alt.replace(/"/g, '&quot;');
-  section.innerHTML = `<p><img src="${safeSrc}" alt="${safeAlt}"></p>`;
+  const { doc, section } = parseNormalDocument(content);
+  section.innerHTML = '';
+  const p = doc.createElement('p');
+  const img = doc.createElement('img');
+  img.setAttribute('src', safeSrc);
+  img.setAttribute('alt', alt);
+  p.appendChild(img);
+  section.appendChild(p);
   return { content: serializeSection(section) };
 }
 
 /**
- * 提取当前单元格中的图片地址（用于识别图片/头像模块及弹窗预览回显）
+ * 提取当前单元格中的图片地址（含快速字符串短路，避免对纯文本格重复创建 DOMParser）
  */
 export function extractImageSrc(content: string, mode: EditMode): string | null {
   if (!content) return null;
 
   if (mode === 'markdown') {
+    if (!content.includes('![')) return null;
     const match = content.match(/!\[[^\]]*\]\(([^)\s]+)\)/);
     return match?.[1] ?? null;
   }
 
+  if (!content.includes('<img')) return null;
+
   if (typeof DOMParser !== 'undefined') {
     const doc = new DOMParser().parseFromString(content, 'text/html');
     const img = doc.body.querySelector('img');
-    const src = img?.getAttribute('src')?.trim();
-    return src || null;
+    return img?.getAttribute('src') ?? null;
   }
 
-  const fallback = content.match(/<img[^>]+src=["']([^"']+)["']/i);
-  return fallback?.[1] ?? null;
+  const match = content.match(/<img[^>]+src=["']([^"']+)["']/i);
+  return match?.[1] ?? null;
 }

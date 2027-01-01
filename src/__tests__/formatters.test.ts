@@ -118,4 +118,37 @@ describe('formatters - 可视化与 Markdown 双模式格式化引擎', () => {
     expect(fmtMd.hasList).toBe(true);
     expect(fmtMd.align.horizontal).toBe('hStart');
   });
+
+  it('重复词传入精确选区偏移时仅修改目标出现位置，且列表切字号不生成非法嵌套', () => {
+    const mdSource = '熟悉 Go 语言，具备高并发 Go 服务经验';
+    const secondIdx = mdSource.lastIndexOf('Go');
+    const mdBold = applyBold(mdSource, 'markdown', 'Go', { start: secondIdx, end: secondIdx + 2 });
+    expect(mdBold.content).toBe('熟悉 Go 语言，具备高并发 **Go** 服务经验');
+
+    const normalSource = '<section><p>熟悉 Go 语言，具备高并发 Go 服务经验</p></section>';
+    const normalBold = applyBold(normalSource, 'normal', 'Go', {
+      start: secondIdx,
+      end: secondIdx + 2,
+    });
+    expect(normalBold.content).toBe(
+      '<section><p>熟悉 Go 语言，具备高并发 <strong>Go</strong> 服务经验</p></section>',
+    );
+
+    const normalLink = applyLink(
+      normalSource,
+      'normal',
+      'Go',
+      'https://go.dev',
+      { start: secondIdx, end: secondIdx + 2 },
+    );
+    expect(normalLink.content).toContain('熟悉 Go 语言，具备高并发 <a ');
+    expect(normalLink.content).toContain('>Go</a> 服务经验');
+
+    const listToH2 = applyHeading('<section><ul><li>核心项目亮点</li></ul></section>', 'normal', 'h2');
+    expect(listToH2.content).toBe('<section><h2>核心项目亮点</h2></section>');
+
+    // applyPicture 使用 DOM API，含引号的 URL 不会注入额外 HTML 属性
+    const quotedPic = applyPicture('<section></section>', 'normal', 'https://example.com/a.png" title="injected');
+    expect(quotedPic.content).not.toContain('title="injected"');
+  });
 });
