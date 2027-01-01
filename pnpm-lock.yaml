@@ -35,12 +35,6 @@ importers:
       markdown-it:
         specifier: ^14.1.0
         version: 14.4.1
-      markdown-it-ins:
-        specifier: ^4.0.0
-        version: 4.0.0
-      markdown-it-mark:
-        specifier: ^4.0.0
-        version: 4.0.0
       react:
         specifier: ^19.1.0
         version: 19.3.1
@@ -1421,12 +1415,6 @@ packages:
 
   magic-string@1.5.3:
     resolution: {integrity: sha512-0sEF9Kk18C0lziFk/Dkn8b3q4pCSNp19gNJeWY1FfjMFAjIgq/PgGCq9qzwoTRSVNRkR+lNG0lM7wnsncgmB1w==}
-
-  markdown-it-ins@4.0.0:
-    resolution: {integrity: sha512-sWbjK2DprrkINE4oYDhHdCijGT+MIDhEupjSHLXe5UXeVr5qmVxs/nTUVtgi0Oh/qtF+QKV0tNWDhQBEPxiMew==}
-
-  markdown-it-mark@4.0.0:
-    resolution: {integrity: sha512-YLhzaOsU9THO/cal0lUjfMjrqSMPjjyjChYM7oyj4DnyaXEzA8gnW6cVJeyCrCVeyesrY2PlEdUYJSPFYL4Nkg==}
 
   markdown-it@14.4.1:
     resolution: {integrity: sha512-KFqjOFGluW/tQMBPHE5zlbnroHGUZ0Rfy/tClt+V6o9/j/vxGfFs3pSaNb7RlLeinYRtSeFYBqjSN43G7fsclQ==}
@@ -3050,10 +3038,6 @@ snapshots:
   magic-string@1.5.3:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
-
-  markdown-it-ins@4.0.0: {}
-
-  markdown-it-mark@4.0.0: {}
 
   markdown-it@14.4.1:
     dependencies:

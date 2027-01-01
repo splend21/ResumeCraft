@@ -52,6 +52,24 @@ describe('markdown 解析与安全净化', () => {
 
     const imgHtml = '<p><img src="data:image/png;base64,iVBORw0KGgo=" alt="avatar"></p>';
     expect(sanitizeResumeHtml(imgHtml)).toContain('data:image/png;base64,');
+
+    // <a> 标签禁止 data:image/svg+xml 等 data: 协议，防止恶意 SVG 链接绕过
+    const svgLink = '<p><a href="data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=">点我</a></p>';
+    expect(sanitizeResumeHtml(svgLink)).not.toContain('data:image/svg+xml');
+  });
+
+  it('solveLineHtml 仅匹配整格分割线，不误吞正文里的 ---、+++、++ 或 ==', () => {
+    expect(solveLineHtml('熟悉 C+++ / Go 语言')).toBeNull();
+    expect(solveLineHtml('项目背景 --- 核心架构')).toBeNull();
+    expect(solveLineHtml('https://example.com/a---b')).toBeNull();
+
+    const [html1] = parseMarkdown('熟悉 C++ 与 ++性能优化');
+    expect(html1).not.toContain('<ins>');
+    expect(html1).toContain('C++');
+
+    const [html2] = parseMarkdown('判断 a == b == c');
+    expect(html2).not.toContain('<mark>');
+    expect(html2).toContain('a == b == c');
   });
 
   it('parseOriginSection 正确解析已有双轴对齐 class', () => {

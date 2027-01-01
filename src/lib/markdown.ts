@@ -1,6 +1,4 @@
 import MarkdownIt from 'markdown-it';
-import MarkdownItIns from 'markdown-it-ins';
-import MarkdownItMark from 'markdown-it-mark';
 import DOMPurify from 'dompurify';
 import type { AlignState, HorizontalAlign, VerticalAlign } from '../types/resume';
 
@@ -9,8 +7,6 @@ const md = new MarkdownIt({
   breaks: false,
   linkify: false,
 });
-md.use(MarkdownItIns);
-md.use(MarkdownItMark);
 
 // 允许安全简历标签与图片 DataURL（用于离线本地上传头像）
 const SANITIZE_CONFIG = {
@@ -42,8 +38,25 @@ const SANITIZE_CONFIG = {
     /^(?:(?:https?|mailto|tel):|data:image\/(?:png|jpeg|jpg|gif|webp|svg\+xml);base64,|[^a-z]|[a-z+.-]+(?:[^a-z+.\-:]|$))/i,
 };
 
+let purifyHookRegistered = false;
+
+function ensurePurifyHooks(): void {
+  if (purifyHookRegistered) return;
+  purifyHookRegistered = true;
+  // data:image/* 仅允许用于 <img> 离线内嵌，禁止 <a> 标签携带 data: 协议（防止 SVG 脚本链接）
+  DOMPurify.addHook('afterSanitizeAttributes', (node) => {
+    if (node.tagName === 'A') {
+      const href = node.getAttribute('href') ?? '';
+      if (/^\s*data:/i.test(href)) {
+        node.removeAttribute('href');
+      }
+    }
+  });
+}
+
 export function sanitizeResumeHtml(html: string): string {
   if (!html) return '';
+  ensurePurifyHooks();
   return DOMPurify.sanitize(html, SANITIZE_CONFIG);
 }
 
@@ -79,32 +92,32 @@ export function extractAlignFromMarkdown(itemValue: string): [string, AlignState
 }
 
 /**
- * 匹配 8 种自定义分割线（横线 --- 与竖线 +++，可与加粗 ** 与主题色 ` 组合）
+ * 匹配 8 种自定义分割线（仅整格本身为横线 --- 或竖线 +++ 语法时生效，避免误吞正文）
  */
 export function solveLineHtml(value: string): string | null {
   const trimmed = value.trim();
-  if (/\*\*`-[-]+-`\*\*/.test(trimmed)) {
+  if (/^\*\*`-{3,}`\*\*$/.test(trimmed)) {
     return '<strong><code><ins><hr></ins></code></strong>';
   }
-  if (/\*\*`\+[+]+\+`\*\*/.test(trimmed)) {
+  if (/^\*\*`\+{3,}`\*\*$/.test(trimmed)) {
     return '<strong><code><mark><hr></mark></code></strong>';
   }
-  if (/\*\*-[-]+-\*\*/.test(trimmed)) {
+  if (/^\*\*-{3,}\*\*$/.test(trimmed)) {
     return '<strong><ins><hr></ins></strong>';
   }
-  if (/\*\*\+[+]+\+\*\*/.test(trimmed)) {
+  if (/^\*\*\+{3,}\*\*$/.test(trimmed)) {
     return '<strong><mark><hr></mark></strong>';
   }
-  if (/`-[-]+-`/.test(trimmed)) {
+  if (/^`-{3,}`$/.test(trimmed)) {
     return '<code><ins><hr></ins></code>';
   }
-  if (/`\+[+]+\+`/.test(trimmed)) {
+  if (/^`\+{3,}`$/.test(trimmed)) {
     return '<code><mark><hr></mark></code>';
   }
-  if (/^-[-]+-$/.test(trimmed) || /-[-]+-/.test(trimmed)) {
+  if (/^-{3,}$/.test(trimmed)) {
     return '<ins><hr></ins>';
   }
-  if (/^\+[+]+\+$/.test(trimmed) || /\+[+]+\+/.test(trimmed)) {
+  if (/^\+{3,}$/.test(trimmed)) {
     return '<mark><hr></mark>';
   }
   return null;
