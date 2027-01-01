@@ -75,14 +75,44 @@ describe('useResumeStore - 状态管理与撤销重做', () => {
     expect(window.localStorage.getItem(STORAGE_MARKDOWN_MODE)).toBe('true');
   });
 
-  it('syncMarkdownToNormal 将 Markdown 字段同步渲染到普通模式 origin', () => {
+  it('Markdown 与可视化模式编辑实时双向同步，无需手动同步', () => {
+    // 1. Markdown 模式编辑实时同步到可视化 origin
     useResumeStore.getState().setMode('markdown');
-    useResumeStore.getState().updateCellContent('item_0', '## 新标题[-C]', true);
-    useResumeStore.getState().syncMarkdownToNormal();
+    useResumeStore.getState().updateCellContent('item_0', '> ## `新标题`[-C]', true);
 
-    const updated = useResumeStore.getState().layout[0];
-    expect(updated.origin).toContain('class="hCenter"');
-    expect(updated.origin).toContain('<h2>新标题</h2>');
+    const afterMdEdit = useResumeStore.getState().layout[0];
+    expect(afterMdEdit.origin).toContain('class="hCenter"');
+    expect(afterMdEdit.origin).toContain('<blockquote>');
+    expect(afterMdEdit.origin).toContain('<h2><code>新标题</code></h2>');
+
+    // 2. 可视化模式编辑实时同步回 Markdown value
+    useResumeStore.getState().setMode('normal');
+    useResumeStore
+      .getState()
+      .updateCellContent('item_0', '<section class="hEnd"><h1>可视化修改标题</h1></section>', true);
+
+    const afterNormalEdit = useResumeStore.getState().layout[0];
+    expect(afterNormalEdit.value).toBe('# 可视化修改标题[-E]');
+  });
+
+  it('setMode 切换时自动对齐老版本遗留的不同步数据（以切换前所见视图为准）', () => {
+    useResumeStore.setState({
+      mode: 'normal',
+      layout: [
+        {
+          i: 'item_0',
+          x: 0,
+          y: 0,
+          w: 24,
+          h: 1,
+          value: '# 旧模板标题',
+          origin: '<section class="hCenter"><h2>用户改过的新标题</h2></section>',
+        },
+      ],
+    });
+
+    useResumeStore.getState().setMode('markdown');
+    expect(useResumeStore.getState().layout[0].value).toBe('## 用户改过的新标题[-C]');
   });
 
   it('nudgeSelectedItem 与 resizeSelectedItem 支持网格边界约束与撤销', () => {

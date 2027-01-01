@@ -9,6 +9,7 @@ import type {
 } from '../types/resume';
 import {
   alignStateToClassName,
+  buildAlignSuffix,
   extractAlignFromMarkdown,
   parseAlignClasses,
   sanitizeResumeHtml,
@@ -314,18 +315,6 @@ export function applyAlign(
   };
   section.className = alignStateToClassName(nextAlign);
   return { content: serializeSection(section) };
-}
-
-function buildAlignSuffix(align: AlignState): string {
-  let suffix = '';
-  if (align.horizontal === 'hStart') suffix += '[-S]';
-  else if (align.horizontal === 'hCenter') suffix += '[-C]';
-  else if (align.horizontal === 'hEnd') suffix += '[-E]';
-
-  if (align.vertical === 'vStart') suffix += '[+S]';
-  else if (align.vertical === 'vCenter') suffix += '[+C]';
-  else if (align.vertical === 'vEnd') suffix += '[+E]';
-  return suffix;
 }
 
 const LINE_MAP: Record<LineKind, { md: string; html: string }> = {

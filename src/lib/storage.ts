@@ -10,7 +10,7 @@ import {
 } from '../data/constants';
 import { getTemplateLayout } from '../data/themes';
 import type { EditMode, ResumeItem } from '../types/resume';
-import { markdownToOriginHtml } from './markdown';
+import { markdownToOriginHtml, originHtmlToMarkdown } from './markdown';
 
 /**
  * 规范化单个网格项数据，确保坐标、尺寸与双模式字段合法
@@ -34,13 +34,20 @@ export function normalizeResumeItem(raw: unknown, fallbackIndex: number): Resume
       ? Math.max(1, Math.round(item.h))
       : ADD_DEFAULT_HEIGHT;
 
-  const value = typeof item.value === 'string' ? item.value : '';
+  const rawValue = typeof item.value === 'string' ? item.value : '';
+  const rawOrigin = typeof item.origin === 'string' ? item.origin : '';
   const origin =
-    typeof item.origin === 'string' && item.origin.trim().length > 0
-      ? item.origin
-      : value
-        ? markdownToOriginHtml(value)
+    rawOrigin.trim().length > 0
+      ? rawOrigin
+      : rawValue
+        ? markdownToOriginHtml(rawValue)
         : '<section> </section>';
+  const value =
+    rawValue.trim().length > 0
+      ? rawValue
+      : rawOrigin.trim().length > 0
+        ? originHtmlToMarkdown(rawOrigin)
+        : '';
 
   return {
     i,
@@ -248,29 +255,10 @@ export function exportLayoutAsMarkdown(layout: ResumeItem[], mode: EditMode): st
     if (mode === 'markdown' && item.value.trim()) {
       text = item.value.replace(/\[[-+][SCE]\]/gi, '').trim();
     } else if (item.origin.trim()) {
-      if (typeof DOMParser !== 'undefined') {
-        const doc = new DOMParser().parseFromString(item.origin, 'text/html');
-        const h1 = doc.querySelector('h1');
-        const h2 = doc.querySelector('h2');
-        const li = doc.querySelector('li');
-        const hr = doc.querySelector('hr');
-        const img = doc.querySelector('img');
-        if (hr) {
-          text = '---';
-        } else if (img) {
-          text = `![${img.alt || 'avatar'}](${img.src})`;
-        } else if (h1) {
-          text = `# ${h1.textContent?.trim() ?? ''}`;
-        } else if (h2) {
-          text = `## ${h2.textContent?.trim() ?? ''}`;
-        } else if (li) {
-          text = `- ${li.textContent?.trim() ?? ''}`;
-        } else {
-          text = doc.body.textContent?.trim() ?? '';
-        }
-      } else {
-        text = item.value.replace(/\[[-+][SCE]\]/gi, '').trim();
-      }
+      const converted = originHtmlToMarkdown(item.origin).replace(/\[[-+][SCE]\]/gi, '').trim();
+      text = converted || item.value.replace(/\[[-+][SCE]\]/gi, '').trim();
+    } else if (item.value.trim()) {
+      text = item.value.replace(/\[[-+][SCE]\]/gi, '').trim();
     }
     if (text) {
       lines.push(text);

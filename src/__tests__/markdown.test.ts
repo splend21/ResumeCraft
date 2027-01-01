@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { THEME_1_LAYOUT } from '../data/themes/theme1';
+import { THEME_2_LAYOUT } from '../data/themes/theme2';
+import { THEME_3_LAYOUT } from '../data/themes/theme3';
 import {
   alignStateToClassName,
   extractAlignFromMarkdown,
   markdownToOriginHtml,
+  originHtmlToMarkdown,
   parseMarkdown,
   parseOriginSection,
   sanitizeResumeHtml,
@@ -55,5 +59,41 @@ describe('markdown 解析与安全净化', () => {
     expect(res.align).toEqual({ horizontal: 'hCenter', vertical: 'vEnd' });
     expect(res.className).toBe('hCenter vEnd');
     expect(res.innerHtml).toContain('<h1>张三</h1>');
+  });
+
+  it('originHtmlToMarkdown 完整无损还原标题、样式、分割线、图片、链接、嵌套加粗主题色与对齐', () => {
+    expect(
+      originHtmlToMarkdown('<section class="hEnd vCenter"><blockquote><h2><code>项目经历</code></h2></blockquote></section>'),
+    ).toBe('> ## `项目经历`[-E][+C]');
+
+    expect(
+      originHtmlToMarkdown('<section><p><code><strong>云原生研发</strong></code></p></section>'),
+    ).toBe('**`云原生研发`**');
+
+    expect(
+      originHtmlToMarkdown('<section><ul><li>实现 <strong>高并发</strong> 网关</li></ul></section>'),
+    ).toBe('- 实现 **高并发** 网关');
+
+    expect(
+      originHtmlToMarkdown('<section class="hCenter"><strong><code><mark><hr></mark></code></strong></section>'),
+    ).toBe('**`+++`**[-C]');
+
+    expect(
+      originHtmlToMarkdown('<section><p><img src="./avatars/avatar-1.svg" alt="avatar"></p></section>'),
+    ).toBe('![avatar](./avatars/avatar-1.svg)');
+
+    expect(
+      originHtmlToMarkdown('<section><p>查看 <a href="https://github.com/splend21">GitHub</a></p></section>'),
+    ).toBe('查看 [GitHub](https://github.com/splend21)');
+  });
+
+  it('全部内置模板模块经过 originHtmlToMarkdown → markdownToOriginHtml 往返渲染保持语义等价', () => {
+    const allItems = [...THEME_1_LAYOUT, ...THEME_2_LAYOUT, ...THEME_3_LAYOUT];
+    for (const item of allItems) {
+      if (!item.value.trim()) continue;
+      const roundTrippedMd = originHtmlToMarkdown(item.origin);
+      const roundTrippedHtml = markdownToOriginHtml(roundTrippedMd);
+      expect(roundTrippedHtml).toBe(item.origin);
+    }
   });
 });

@@ -117,6 +117,18 @@ export function alignStateToClassName(align: AlignState): string {
   return classes.join(' ');
 }
 
+export function buildAlignSuffix(align: AlignState): string {
+  let suffix = '';
+  if (align.horizontal === 'hStart') suffix += '[-S]';
+  else if (align.horizontal === 'hCenter') suffix += '[-C]';
+  else if (align.horizontal === 'hEnd') suffix += '[-E]';
+
+  if (align.vertical === 'vStart') suffix += '[+S]';
+  else if (align.vertical === 'vCenter') suffix += '[+C]';
+  else if (align.vertical === 'vEnd') suffix += '[+E]';
+  return suffix;
+}
+
 export function parseAlignClasses(className: string | null | undefined): AlignState {
   const align: AlignState = { horizontal: null, vertical: null };
   if (!className) return align;
@@ -188,4 +200,166 @@ export function parseOriginSection(originHtml: string): {
     align: { horizontal: null, vertical: null },
     className: '',
   };
+}
+
+function wrapInlineMarker(content: string, marker: string): string {
+  if (!content.trim()) return content;
+  const leading = content.match(/^\s*/)?.[0] ?? '';
+  const trailing = content.match(/\s*$/)?.[0] ?? '';
+  const core = content.trim();
+  if (core.startsWith(marker) && core.endsWith(marker) && core.length > marker.length * 2) {
+    return content;
+  }
+  return `${leading}${marker}${core}${marker}${trailing}`;
+}
+
+function wrapInlineCode(raw: string): string {
+  if (!raw.trim()) return raw;
+  const leading = raw.match(/^\s*/)?.[0] ?? '';
+  const trailing = raw.match(/\s*$/)?.[0] ?? '';
+  const core = raw.trim();
+  if (!core.includes('`')) {
+    return `${leading}\`${core}\`${trailing}`;
+  }
+  const padded = core.startsWith('`') || core.endsWith('`') ? ` ${core} ` : core;
+  return `${leading}\`\`${padded}\`\`${trailing}`;
+}
+
+const BLOCK_TAGS = new Set(['p', 'div', 'h1', 'h2', 'h3', 'blockquote', 'ul', 'ol', 'li']);
+
+function serializeInlineOrBlockChildren(parent: Element): string {
+  const parts: string[] = [];
+  const hasBlockChild = Array.from(parent.children).some((child) =>
+    BLOCK_TAGS.has(child.tagName.toLowerCase()),
+  );
+
+  for (const child of Array.from(parent.childNodes)) {
+    if (child.nodeType === Node.TEXT_NODE) {
+      const text = (child.nodeValue ?? '').replace(/\u00A0/g, ' ');
+      // 块级容器里由 HTML 格式化/markdown-it 产生的纯换行空白节点跳过
+      if (hasBlockChild && /^[\s\r\n]+$/.test(text)) {
+        continue;
+      }
+      parts.push(text.replace(/[\r\n]+/g, ' '));
+    } else if (child.nodeType === Node.ELEMENT_NODE) {
+      parts.push(serializeDomElement(child as Element));
+    }
+  }
+
+  return hasBlockChild ? parts.map((p) => p.trim()).filter(Boolean).join(' ') : parts.join('');
+}
+
+function serializeDomElement(el: Element): string {
+  const tag = el.tagName.toLowerCase();
+
+  if (tag === 'br') return ' ';
+
+  if (tag === 'img') {
+    const src = el.getAttribute('src')?.trim() ?? '';
+    if (!src) return '';
+    const alt = (el.getAttribute('alt') ?? 'avatar').replace(/[[\]]/g, '');
+    return `![${alt}](${src})`;
+  }
+
+  if (tag === 'a') {
+    const href = el.getAttribute('href')?.trim() ?? '';
+    const label = serializeInlineOrBlockChildren(el).trim();
+    if (!href) return label;
+    return `[${label || href}](${href})`;
+  }
+
+  if (tag === 'strong' || tag === 'b') {
+    return wrapInlineMarker(serializeInlineOrBlockChildren(el), '**');
+  }
+
+  if (tag === 'em' || tag === 'i') {
+    return wrapInlineMarker(serializeInlineOrBlockChildren(el), '*');
+  }
+
+  if (tag === 'code') {
+    // 若用户先套了主题色 <code> 再套了加粗 <strong>，将 ** 提升至反引号外层以符合 Markdown 语法
+    const strongChild = el.querySelector('strong, b');
+    const rawText = (el.textContent ?? '').replace(/\u00A0/g, ' ').replace(/[\r\n]+/g, ' ');
+    if (strongChild && (strongChild.textContent ?? '').trim() === rawText.trim() && rawText.trim()) {
+      return wrapInlineMarker(wrapInlineCode(rawText), '**');
+    }
+    return wrapInlineCode(rawText);
+  }
+
+  if (tag === 'h1') {
+    const inner = serializeInlineOrBlockChildren(el).trim();
+    return inner ? `# ${inner}` : '';
+  }
+
+  if (tag === 'h2') {
+    const inner = serializeInlineOrBlockChildren(el).trim();
+    return inner ? `## ${inner}` : '';
+  }
+
+  if (tag === 'h3') {
+    const inner = serializeInlineOrBlockChildren(el).trim();
+    return inner ? `### ${inner}` : '';
+  }
+
+  if (tag === 'blockquote') {
+    const inner = serializeInlineOrBlockChildren(el).trim();
+    return inner ? `> ${inner}` : '';
+  }
+
+  if (tag === 'ul' || tag === 'ol') {
+    const items = Array.from(el.children)
+      .filter((child) => child.tagName.toLowerCase() === 'li')
+      .map((li) => {
+        const inner = serializeInlineOrBlockChildren(li).trim();
+        return inner ? `- ${inner}` : '';
+      })
+      .filter(Boolean);
+    return items.join(' ');
+  }
+
+  if (tag === 'li') {
+    const inner = serializeInlineOrBlockChildren(el).trim();
+    return inner ? `- ${inner}` : '';
+  }
+
+  return serializeInlineOrBlockChildren(el);
+}
+
+/**
+ * 将普通（可视化）模式的 <section ...>...</section> HTML 无损转换回 ResumeCraft Markdown 源码
+ * 覆盖全部 12 种专属样式（标题、加粗、主题色、底线、列表、8 种横竖分割线、双轴对齐、图片、链接）
+ */
+export function originHtmlToMarkdown(originHtml: string): string {
+  if (!originHtml || !originHtml.trim()) return '';
+
+  if (typeof DOMParser === 'undefined') {
+    return originHtml.replace(/<[^>]+>/g, '').trim();
+  }
+
+  const { innerHtml, align } = parseOriginSection(originHtml);
+  const alignSuffix = buildAlignSuffix(align);
+
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(`<section>${innerHtml}</section>`, 'text/html');
+  const section = doc.body.querySelector('section');
+  if (!section) return alignSuffix;
+
+  // 1. 优先还原 8 种自定义横竖分割线
+  const hr = section.querySelector('hr');
+  if (hr) {
+    const isVertical = Boolean(hr.closest('mark') || section.querySelector('mark'));
+    const isThemed = Boolean(hr.closest('code'));
+    const isStrong = Boolean(hr.closest('strong, b'));
+    let line = isVertical ? '+++' : '---';
+    if (isThemed) line = `\`${line}\``;
+    if (isStrong) line = `**${line}**`;
+    return `${line}${alignSuffix}`;
+  }
+
+  // 2. 递归还原块级与行内 Markdown 语法
+  const body = serializeInlineOrBlockChildren(section).trim();
+  if (!body) {
+    return alignSuffix;
+  }
+  return `${body}${alignSuffix}`;
 }

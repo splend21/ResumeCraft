@@ -7,7 +7,7 @@ import {
   MARK,
 } from '../data/constants';
 import { getTemplateLayout } from '../data/themes';
-import { markdownToOriginHtml } from '../lib/markdown';
+import { markdownToOriginHtml, originHtmlToMarkdown } from '../lib/markdown';
 import {
   loadInitialStorage,
   prepareLayout,
@@ -56,7 +56,6 @@ export interface ResumeStoreState {
   selectCell: (id: string | null) => void;
   toggleLayoutMode: (force?: boolean) => void;
   setMode: (mode: EditMode) => void;
-  syncMarkdownToNormal: () => void;
   setThemeColor: (color: string) => void;
   setZoom: (zoom: number) => void;
 
@@ -147,17 +146,47 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
         };
       }),
 
-    setMode: (mode) => {
-      saveModeToStorage(mode);
-      set({ mode, selectedId: null });
-    },
+    setMode: (nextMode) => {
+      const { mode: currentMode, layout } = get();
+      saveModeToStorage(nextMode);
 
-    syncMarkdownToNormal: () => {
-      const nextLayout = get().layout.map((item) => ({
-        ...item,
-        origin: item.value.trim() ? markdownToOriginHtml(item.value) : '<section> </section>',
-      }));
-      commitLayout(nextLayout, { recordHistory: true });
+      if (currentMode === nextMode) {
+        set({ mode: nextMode, selectedId: null });
+        return;
+      }
+
+      // 切换模式时对历史旧版本可能遗留的不同步模块做一次按需无缝对齐（以切换前当前视图内容为准）
+      let reconciled = false;
+      const nextLayout = layout.map((item) => {
+        const expectedOrigin = item.value.trim()
+          ? markdownToOriginHtml(item.value)
+          : '<section></section>';
+        const normalizedOrigin = item.origin.trim().replace(/^<section>\s*<\/section>$/, '<section></section>');
+        if (normalizedOrigin === expectedOrigin.trim()) {
+          return item;
+        }
+        reconciled = true;
+        if (currentMode === 'normal') {
+          return {
+            ...item,
+            value: originHtmlToMarkdown(item.origin),
+          };
+        }
+        return {
+          ...item,
+          origin: item.value.trim() ? markdownToOriginHtml(item.value) : '<section> </section>',
+        };
+      });
+
+      if (reconciled) {
+        saveLayoutToStorage(nextLayout);
+      }
+
+      set({
+        mode: nextMode,
+        selectedId: null,
+        ...(reconciled ? { layout: nextLayout } : {}),
+      });
     },
 
     setThemeColor: (color) => {
@@ -178,9 +207,17 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
       const nextLayout = layout.map((item) => {
         if (item.i !== id) return item;
         if (mode === 'markdown') {
-          return { ...item, value: content };
+          return {
+            ...item,
+            value: content,
+            origin: content.trim() ? markdownToOriginHtml(content) : '<section> </section>',
+          };
         }
-        return { ...item, origin: content };
+        return {
+          ...item,
+          origin: content,
+          value: originHtmlToMarkdown(content),
+        };
       });
 
       commitLayout(nextLayout, { recordHistory });
