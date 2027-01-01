@@ -2,6 +2,8 @@
 
 现代化的 24 列自由网格简历排版工坊，支持所见即所得可视化编辑、Markdown 源码编辑与零配置多页 A4 高精度 PDF 导出。
 
+**在线体验**：[https://splend21.github.io/ResumeCraft/](https://splend21.github.io/ResumeCraft/)
+
 ## 核心特性
 
 - **多页 A4 精确分页与零配置 PDF 导出**
