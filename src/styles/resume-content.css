@@ -49,20 +49,40 @@
   outline: none;
 }
 
-/* 排版模式下的单元格外观：默认极轻中性虚线不干扰正文，悬停/选中时聚焦亮蓝 */
+/* 排版模式下的单元格外观：通过 ::before 向左右各微扩 4px，使 10px 水平缝收窄为与上下一致的 2px，同时给文字留出 4px 左右呼吸间距（0 盒模型变化） */
 .resume-grid-layout.is-layout-mode .resume-cell {
-  background-color: transparent;
-  outline: 1px dashed rgba(15, 23, 42, 0.13);
-  outline-offset: -1px;
+  isolation: isolate;
   cursor: grab;
   user-select: none;
 }
 
+.resume-grid-layout.is-layout-mode .resume-cell::before {
+  content: "";
+  position: absolute;
+  inset: 0 -4px;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 4px;
+  background-color: rgba(15, 23, 42, 0.042);
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.08);
+  transition: background-color 120ms ease-out, box-shadow 120ms ease-out;
+}
+
+/* 关闭「模块背景」选项时：静止态回归纯白纸面，悬停/选中/拖拽仍正常亮起蓝框方便操作 */
+.resume-grid-layout.is-layout-mode.hide-cell-bg .resume-cell:not(:hover):not(.is-layout-selected):not(.react-draggable-dragging):not(.resizing)::before {
+  background-color: transparent;
+  box-shadow: none;
+}
+
 .resume-grid-layout.is-layout-mode .resume-cell:hover {
-  background-color: rgba(37, 99, 235, 0.035);
-  outline: 1.5px solid rgba(37, 99, 235, 0.65);
-  outline-offset: -1px;
   z-index: 40 !important;
+}
+
+.resume-grid-layout.is-layout-mode .resume-cell:hover::before {
+  background-color: rgba(37, 99, 235, 0.055);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(37, 99, 235, 0.72),
+    0 2px 8px -2px rgba(37, 99, 235, 0.14);
 }
 
 .resume-grid-layout.is-layout-mode .resume-cell:active {
@@ -70,20 +90,27 @@
 }
 
 .resume-grid-layout.is-layout-mode .resume-cell.is-layout-selected {
-  background-color: rgba(37, 99, 235, 0.055);
-  outline: 2px solid #2563eb;
-  outline-offset: -1px;
-  box-shadow: 0 4px 14px -4px rgba(37, 99, 235, 0.24);
   z-index: 50 !important;
+}
+
+.resume-grid-layout.is-layout-mode .resume-cell.is-layout-selected::before {
+  background-color: rgba(255, 255, 255, 0.96);
+  box-shadow:
+    0 0 0 2px #2563eb,
+    0 6px 18px -4px rgba(37, 99, 235, 0.24);
 }
 
 .resume-grid-layout.is-layout-mode .resume-cell.react-draggable-dragging,
 .resume-grid-layout.is-layout-mode .resume-cell.resizing {
-  background-color: rgba(255, 255, 255, 0.94);
-  outline: 2px solid #2563eb;
-  outline-offset: -1px;
-  box-shadow: 0 10px 24px -6px rgba(15, 23, 42, 0.18);
   z-index: 80 !important;
+}
+
+.resume-grid-layout.is-layout-mode .resume-cell.react-draggable-dragging::before,
+.resume-grid-layout.is-layout-mode .resume-cell.resizing::before {
+  background-color: #ffffff;
+  box-shadow:
+    0 0 0 2px #2563eb,
+    0 12px 28px -6px rgba(15, 23, 42, 0.22);
 }
 
 /* 对齐修饰类 */

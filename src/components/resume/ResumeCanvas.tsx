@@ -8,6 +8,8 @@ import {
   ArrowUp,
   Camera,
   Copy,
+  Eye,
+  EyeOff,
   LayoutGrid,
   Minus,
   Plus,
@@ -34,12 +36,14 @@ export function ResumeCanvas() {
   const layout = useResumeStore((s) => s.layout);
   const selectedId = useResumeStore((s) => s.selectedId);
   const isLayoutMode = useResumeStore((s) => s.isLayoutMode);
+  const showLayoutCellBg = useResumeStore((s) => s.showLayoutCellBg);
   const mode = useResumeStore((s) => s.mode);
   const zoom = useResumeStore((s) => s.zoom);
   const recentlyAddedId = useResumeStore((s) => s.recentlyAddedId);
 
   const selectCell = useResumeStore((s) => s.selectCell);
   const toggleLayoutMode = useResumeStore((s) => s.toggleLayoutMode);
+  const toggleLayoutCellBg = useResumeStore((s) => s.toggleLayoutCellBg);
   const updateCellContent = useResumeStore((s) => s.updateCellContent);
   const updateGridPositions = useResumeStore((s) => s.updateGridPositions);
   const nudgeSelectedItem = useResumeStore((s) => s.nudgeSelectedItem);
@@ -53,7 +57,6 @@ export function ResumeCanvas() {
   const canvasViewportRef = useRef<HTMLDivElement>(null);
   const scaledPaperRef = useRef<HTMLDivElement>(null);
   const [paperHeight, setPaperHeight] = useState<number | null>(null);
-  const [isGridInteracting, setIsGridInteracting] = useState(false);
 
   const responsiveFitScale = useA4ViewportScale(true);
   const handleFinishEdit = useCallback(() => selectCell(null), [selectCell]);
@@ -275,6 +278,28 @@ export function ResumeCanvas() {
             </>
           )}
 
+          <div className="h-3.5 w-px bg-slate-200" />
+
+          <button
+            type="button"
+            aria-pressed={showLayoutCellBg}
+            title={showLayoutCellBg ? '隐藏静止模块的背景与边框' : '显示所有模块的背景与边框'}
+            onClick={toggleLayoutCellBg}
+            className={cn(
+              'inline-flex h-6 shrink-0 items-center gap-1 rounded-full px-2 text-[11px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none',
+              showLayoutCellBg
+                ? 'bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-200/90 hover:bg-blue-100/80'
+                : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900',
+            )}
+          >
+            {showLayoutCellBg ? (
+              <Eye className="h-3 w-3" aria-hidden="true" />
+            ) : (
+              <EyeOff className="h-3 w-3" aria-hidden="true" />
+            )}
+            <span>模块背景</span>
+          </button>
+
           <button
             type="button"
             onClick={() => toggleLayoutMode(false)}
@@ -340,17 +365,12 @@ export function ResumeCanvas() {
                 </button>
               </div>
             ) : (
-              <div
-                className={cn(
-                  'relative',
-                  isLayoutMode && 'layout-grid-guides',
-                  isLayoutMode && isGridInteracting && 'is-dragging',
-                )}
-              >
+              <div className="relative">
                 <GridLayout
                   className={cn(
                     'resume-grid-layout',
                     isLayoutMode ? 'is-layout-mode' : 'is-edit-interactive',
+                    isLayoutMode && !showLayoutCellBg && 'hide-cell-bg',
                   )}
                   layout={layout}
                   cols={GRID_COLS}
@@ -361,15 +381,11 @@ export function ResumeCanvas() {
                   isResizable={isLayoutMode}
                   isDraggable={isLayoutMode}
                   onDragStart={(_layout, oldItem) => {
-                    setIsGridInteracting(true);
                     if (oldItem?.i) selectCell(oldItem.i);
                   }}
-                  onDragStop={() => setIsGridInteracting(false)}
                   onResizeStart={(_layout, oldItem) => {
-                    setIsGridInteracting(true);
                     if (oldItem?.i) selectCell(oldItem.i);
                   }}
-                  onResizeStop={() => setIsGridInteracting(false)}
                   onLayoutChange={handleLayoutChange}
                 >
                   {layout.map((item) => {

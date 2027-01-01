@@ -15,6 +15,7 @@ describe('App - 工作台与打印视图集成测试', () => {
       nextCount,
       selectedId: null,
       isLayoutMode: false,
+      showLayoutCellBg: true,
       mode: 'normal',
       templateNum: 1,
       themeColor: '#468CD4',
@@ -48,6 +49,12 @@ describe('App - 工作台与打印视图集成测试', () => {
     fireEvent.click(screen.getByRole('button', { name: /开启排版模式/ }));
     expect(useResumeStore.getState().isLayoutMode).toBe(true);
     expect(screen.getByText('排版模式已开启')).toBeInTheDocument();
+
+    const bgToggle = screen.getByRole('button', { name: '模块背景' });
+    expect(bgToggle).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(bgToggle);
+    expect(bgToggle).toHaveAttribute('aria-pressed', 'false');
+    expect(document.querySelector('.resume-grid-layout')).toHaveClass('hide-cell-bg');
 
     fireEvent.click(screen.getByRole('button', { name: /A4 多页分页预览/ }));
     expect(screen.getByText('A4 分页打印预览')).toBeInTheDocument();

@@ -66,6 +66,8 @@ export interface ResumeStoreState {
   nextCount: number;
   selectedId: string | null;
   isLayoutMode: boolean;
+  /** 排版模式下是否常驻显示模块浅灰背景与边框（默认显示） */
+  showLayoutCellBg: boolean;
   mode: EditMode;
   templateNum: number;
   themeColor: string;
@@ -95,6 +97,7 @@ export interface ResumeStoreState {
   // 核心动作
   selectCell: (id: string | null) => void;
   toggleLayoutMode: (force?: boolean) => void;
+  toggleLayoutCellBg: () => void;
   setMode: (mode: EditMode) => void;
   setThemeColor: (color: string) => void;
   setZoom: (zoom: number) => void;
@@ -157,6 +160,7 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
     nextCount: initial.nextCount,
     selectedId: null,
     isLayoutMode: false,
+    showLayoutCellBg: true,
     mode: initial.mode,
     templateNum: initial.templateNum,
     themeColor: initial.themeColor,
@@ -188,6 +192,9 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
           selectedId: next ? state.selectedId : null,
         };
       }),
+
+    toggleLayoutCellBg: () =>
+      set((state) => ({ showLayoutCellBg: !state.showLayoutCellBg })),
 
     setMode: (nextMode) => {
       const { mode: currentMode, layout } = get();
