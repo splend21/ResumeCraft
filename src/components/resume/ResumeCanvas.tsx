@@ -34,9 +34,11 @@ import {
   PAGE_PADDING_X_MM,
   PAGE_WIDTH_MM,
 } from '../../lib/pagination';
+import { formatShortcut } from '../../lib/platform';
 import { A4_WIDTH_PX, useA4ViewportScale } from '../../lib/useA4ViewportScale';
 import { cn } from '../../lib/cn';
 import { useResumeStore } from '../../store/useResumeStore';
+import { EmptyCanvasState } from './EmptyCanvasState';
 import { ResumeCellContent } from './ResumeCellContent';
 
 export function ResumeCanvas() {
@@ -55,7 +57,6 @@ export function ResumeCanvas() {
   const updateGridPositions = useResumeStore((s) => s.updateGridPositions);
   const nudgeSelectedItem = useResumeStore((s) => s.nudgeSelectedItem);
   const resizeSelectedItem = useResumeStore((s) => s.resizeSelectedItem);
-  const addGridItem = useResumeStore((s) => s.addGridItem);
   const duplicateSelectedItem = useResumeStore((s) => s.duplicateSelectedItem);
   const removeSelectedItem = useResumeStore((s) => s.removeSelectedItem);
   const clearRecentlyAdded = useResumeStore((s) => s.clearRecentlyAdded);
@@ -119,13 +120,6 @@ export function ResumeCanvas() {
 
   const handleLayoutChange = (nextLayout: Layout[]) => {
     updateGridPositions(nextLayout);
-  };
-
-  const handleAddFirstModule = () => {
-    const res = addGridItem();
-    if (!res.ok && res.error) {
-      toast.error(res.error);
-    }
   };
 
   const handleDuplicateSelected = () => {
@@ -368,23 +362,7 @@ export function ResumeCanvas() {
             }}
           >
             {layout.length === 0 ? (
-              <div
-                className="flex min-h-[240mm] flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50/60 p-8 text-center"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <p className="text-base font-semibold text-slate-800">空白自由画布</p>
-                <p className="mt-1.5 max-w-sm text-sm text-slate-500">
-                  当前简历还没有模块。你可以添加第一个内容模块，或从顶部选择内置模板快速开始。
-                </p>
-                <button
-                  type="button"
-                  onClick={handleAddFirstModule}
-                  className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500/60 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.98]"
-                >
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                  新增第一个模块
-                </button>
-              </div>
+              <EmptyCanvasState />
             ) : (
               <div className="relative">
                 <GridLayout
@@ -485,7 +463,7 @@ export function ResumeCanvas() {
                             <button
                               type="button"
                               aria-label="复制此模块"
-                              title="复制当前模块 (Ctrl+D)"
+                              title={`复制当前模块 (${formatShortcut('D')})`}
                               onClick={handleDuplicateSelected}
                               className="flex h-6 w-6 items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950 focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none"
                             >
