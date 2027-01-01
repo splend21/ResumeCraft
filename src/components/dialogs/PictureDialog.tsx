@@ -13,6 +13,7 @@ import {
 import { toast } from 'sonner';
 import { applyPicture, extractImageSrc } from '../../lib/formatters';
 import { cn } from '../../lib/cn';
+import { formatShortcut } from '../../lib/platform';
 import { compressImageFileToDataUrl } from '../../lib/storage';
 import { useResumeStore } from '../../store/useResumeStore';
 
@@ -121,7 +122,7 @@ export function PictureDialog() {
     if (!src) {
       setInlineError(
         tab === 'upload'
-          ? '请先选择、拖拽或按 Ctrl+V 粘贴一张本地图片'
+          ? `请先选择、拖拽或按 ${formatShortcut('V')} 粘贴一张本地图片`
           : '请输入有效的 https:// 图片外链地址',
       );
       return;
@@ -225,7 +226,7 @@ export function PictureDialog() {
                   <span className="mt-2 text-xs font-medium text-slate-700">
                     {isProcessing
                       ? '正在压缩处理图片...'
-                      : '点击、拖拽或按 Ctrl+V 直接粘贴照片（PNG / JPG / WebP）'}
+                      : `点击、拖拽或按 ${formatShortcut('V')} 直接粘贴照片（PNG / JPG / WebP）`}
                   </span>
                   <span className="mt-1 text-[11px] text-slate-400">
                     自动等比压缩为轻量离线数据，断网与导出 PDF 永久有效

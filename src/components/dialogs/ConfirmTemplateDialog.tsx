@@ -2,6 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { AlertTriangle, Download } from 'lucide-react';
 import { toast } from 'sonner';
 import { TEMPLATE_PRESETS } from '../../data/themes';
+import { formatShortcut } from '../../lib/platform';
 import { exportResumeBackupJson } from '../../lib/storage';
 import { useResumeStore } from '../../store/useResumeStore';
 
@@ -48,7 +49,7 @@ export function ConfirmTemplateDialog() {
                 确认切换至「{target?.name ?? '目标模板'}」？
               </Dialog.Title>
               <Dialog.Description className="mt-1 text-xs leading-relaxed text-slate-600">
-                切换模板将会用新模板覆盖当前画布内容（切换后也可通过 Ctrl+Z 撤销，但建议先导出一份本地 JSON 备份）。
+                切换模板将会用新模板覆盖当前画布内容（切换后也可通过 {formatShortcut('Z')} 撤销，但建议先导出一份本地 JSON 备份）。
               </Dialog.Description>
             </div>
           </div>

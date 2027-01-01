@@ -24,6 +24,7 @@ import {
   toggleBlockquote,
   toggleList,
 } from '../../lib/formatters';
+import { formatShortcut } from '../../lib/platform';
 import { getActiveCellSelectionRange } from '../../lib/selection';
 import { useResumeStore } from '../../store/useResumeStore';
 import type { HeadingLevel, HorizontalAlign, LineKind, VerticalAlign } from '../../types/resume';
@@ -219,7 +220,7 @@ export function FormatToolbar() {
       {/* 加粗 */}
       <ToolbarButton
         tooltip="加粗选中文字"
-        shortcut="Ctrl+B"
+        shortcut={formatShortcut('B')}
         disabled={disabled}
         disabledReason={disabledReason}
         preserveSelection
@@ -307,7 +308,7 @@ export function FormatToolbar() {
       {/* 复制当前模块 */}
       <ToolbarButton
         tooltip="复制当前模块"
-        shortcut="Ctrl+D"
+        shortcut={formatShortcut('D')}
         disabled={disabled}
         disabledReason={disabledReason}
         preserveSelection

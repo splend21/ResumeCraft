@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { cn } from '../../lib/cn';
 import { calcPageCount } from '../../lib/pagination';
+import { formatShortcut, MOD_KEY } from '../../lib/platform';
 import { useResumeStore } from '../../store/useResumeStore';
 
 export function StatusBar() {
@@ -106,7 +107,7 @@ export function StatusBar() {
         <button
           type="button"
           aria-label="缩小画布"
-          title="缩小画布 (Ctrl+-)"
+          title={`缩小画布 (${formatShortcut('-')})`}
           onClick={() => setZoom(zoom - 0.1)}
           disabled={zoom <= 0.6}
           className="flex h-6 w-6 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950 focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none disabled:opacity-30"
@@ -117,7 +118,7 @@ export function StatusBar() {
         <button
           type="button"
           aria-label={`当前缩放 ${Math.round(zoom * 100)}%，点击重置为 100%`}
-          title="点击重置为 100% (Ctrl+0，或按住 Ctrl 滚动滚轮缩放)"
+          title={`点击重置为 100% (${formatShortcut('0')}，或按住 ${MOD_KEY} 滚动滚轮缩放)`}
           onClick={() => setZoom(1)}
           className="min-w-[44px] rounded-full px-1.5 py-0.5 text-center font-mono text-[11px] font-medium text-slate-700 tabular-nums transition-colors hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none"
         >
@@ -127,7 +128,7 @@ export function StatusBar() {
         <button
           type="button"
           aria-label="放大画布"
-          title="放大画布 (Ctrl+=)"
+          title={`放大画布 (${formatShortcut('=')})`}
           onClick={() => setZoom(zoom + 0.1)}
           disabled={zoom >= 1.5}
           className="flex h-6 w-6 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950 focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none disabled:opacity-30"
@@ -139,7 +140,7 @@ export function StatusBar() {
           <button
             type="button"
             aria-label="重置画布缩放"
-            title="重置缩放为 100% (Ctrl+0)"
+            title={`重置缩放为 100% (${formatShortcut('0')})`}
             onClick={() => setZoom(1)}
             className="ml-0.5 flex h-6 w-6 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:outline-none"
           >

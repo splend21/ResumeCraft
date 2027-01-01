@@ -1,3 +1,4 @@
+import { MOD_KEY } from '../lib/platform';
 import type { ColorPreset } from '../types/resume';
 
 export const ADD_DEFAULT_WIDTH = 24;
@@ -48,17 +49,17 @@ export const HELP_RULES = [
   '网格单元格默认单行/固定高度排版，按 Enter 键确认完成编辑，按 Escape 键退出编辑或退出排版模式。',
   '水平对齐（左/中/右）与垂直对齐（上/中/下）支持独立自由组合。',
   '插入图片支持本地图片上传（自动压缩为离线 Base64，导出 JSON 时一并保存）或直接粘贴图片外链。',
-  '支持 Ctrl/Cmd + Z 撤销与 Ctrl/Cmd + Shift + Z 重做，误操作随时可回退。',
-  '支持直接按 Ctrl/Cmd + P 或通过右上角「导入导出 → 导出 A4 PDF」进入高质量多页打印流程。',
+  `支持 ${MOD_KEY} + Z 撤销与 ${MOD_KEY} + Shift + Z / ${MOD_KEY} + Y 重做，误操作随时可回退。`,
+  `支持直接按 ${MOD_KEY} + P 或通过右上角「导入导出 → 导出 A4 PDF」进入高质量多页打印流程。`,
 ];
 
 export const HELP_SHORTCUTS = [
-  { keys: 'Ctrl / ⌘ + Z', desc: '撤销上一步修改' },
-  { keys: 'Ctrl / ⌘ + Shift + Z', desc: '重做修改' },
-  { keys: 'Ctrl / ⌘ + B', desc: '编辑中将选中文字加粗/取消加粗' },
-  { keys: 'Ctrl / ⌘ + D', desc: '快速复制当前选中的模块' },
-  { keys: 'Ctrl / ⌘ + P', desc: '导出高质量多页 A4 PDF' },
-  { keys: 'Ctrl / ⌘ + +/-/0', desc: '放大、缩小或重置简历画布比例（也支持 Ctrl + 滚轮）' },
+  { keys: `${MOD_KEY} + Z`, desc: '撤销上一步修改' },
+  { keys: `${MOD_KEY} + Shift + Z / ${MOD_KEY} + Y`, desc: '重做修改' },
+  { keys: `${MOD_KEY} + B`, desc: '编辑中将选中文字加粗/取消加粗' },
+  { keys: `${MOD_KEY} + D`, desc: '快速复制当前选中的模块' },
+  { keys: `${MOD_KEY} + P`, desc: '导出高质量多页 A4 PDF' },
+  { keys: `${MOD_KEY} + +/-/0`, desc: `放大、缩小或重置简历画布比例（也支持 ${MOD_KEY} + 滚轮）` },
   { keys: '点击鼠标右键', desc: '画布内快速切换「排版模式」开启 / 退出' },
   { keys: '方向键 / Shift + 方向键', desc: '排版模式下选中模块后微调位置 / 调整宽高' },
   { keys: 'Enter', desc: '完成当前网格编辑并保存（兼容中文输入法回车上屏）' },

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { formatShortcut } from '../../lib/platform';
 import { useResumeStore } from '../../store/useResumeStore';
 import { ToolbarButton } from '../ui/ToolbarButton';
 import { AddModuleMenu } from './AddModuleMenu';
@@ -178,7 +179,7 @@ export function Navbar() {
 
           <ToolbarButton
             tooltip="撤销"
-            shortcut="Ctrl+Z"
+            shortcut={formatShortcut('Z')}
             disabled={!canUndo}
             disabledReason="暂无可撤销的操作"
             onClick={undo}
@@ -188,7 +189,7 @@ export function Navbar() {
 
           <ToolbarButton
             tooltip="重做"
-            shortcut="Ctrl+Shift+Z"
+            shortcut={formatShortcut('Shift+Z')}
             disabled={!canRedo}
             disabledReason="暂无可重做的操作"
             onClick={redo}

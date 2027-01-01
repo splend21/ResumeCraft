@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useRef, type ChangeEvent } from 'react';
 import { toast } from 'sonner';
+import { formatShortcut } from '../../lib/platform';
 import {
   downloadTextFile,
   exportLayoutAsMarkdown,
@@ -53,7 +54,7 @@ export function FileMenu() {
         const text = String(reader.result ?? '');
         const parsed = parseImportedResumeJson(text);
         importResumeData(parsed);
-        toast.success(`成功导入 ${parsed.layout.length} 个简历模块（支持 Ctrl+Z 撤销）`);
+        toast.success(`成功导入 ${parsed.layout.length} 个简历模块（支持 ${formatShortcut('Z')} 撤销）`);
       } catch (err) {
         toast.error(err instanceof Error ? err.message : '导入失败，请检查文件格式');
       }
@@ -99,7 +100,7 @@ export function FileMenu() {
                 <span>导出 A4 PDF</span>
               </span>
               <kbd className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[10px] font-normal text-slate-500">
-                Ctrl+P
+                {formatShortcut('P')}
               </kbd>
             </DropdownMenu.Item>
 
