@@ -98,7 +98,7 @@ export function FileMenu() {
         onChange={handleFileChange}
       />
 
-      <DropdownMenu.Root>
+      <DropdownMenu.Root modal={false}>
         <DropdownMenu.Trigger asChild>
           <button
             type="button"
@@ -119,10 +119,15 @@ export function FileMenu() {
           >
             <DropdownMenu.Item
               onSelect={triggerPdfExport}
-              className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-800 outline-none hover:bg-blue-50 hover:text-blue-700 focus:bg-blue-50 focus:text-blue-700"
+              className="flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-800 outline-none hover:bg-blue-50 hover:text-blue-700 focus:bg-blue-50 focus:text-blue-700"
             >
-              <Printer className="h-3.5 w-3.5 text-blue-600" aria-hidden="true" />
-              <span>导出 A4 PDF</span>
+              <span className="flex items-center gap-2.5">
+                <Printer className="h-3.5 w-3.5 text-blue-600" aria-hidden="true" />
+                <span>导出 A4 PDF</span>
+              </span>
+              <kbd className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[10px] font-normal text-slate-500">
+                Ctrl+P
+              </kbd>
             </DropdownMenu.Item>
 
             <DropdownMenu.Separator className="my-1 h-px bg-slate-100" />

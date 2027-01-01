@@ -32,7 +32,7 @@ describe('App - 工作台与打印视图集成测试', () => {
   it('正常渲染顶部工具栏、简历画布内容与底部状态栏', () => {
     render(<App />);
     expect(screen.getByText('ResumeCraft')).toBeInTheDocument();
-    expect(screen.getByText('导出 PDF')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '导入导出' })).toBeInTheDocument();
     expect(screen.getByText('已自动保存')).toBeInTheDocument();
     expect(screen.getByText('共 1 页')).toBeInTheDocument();
   });

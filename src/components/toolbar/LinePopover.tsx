@@ -31,7 +31,7 @@ export function LinePopover({ disabled, disabledReason, onApplyLine }: LinePopov
   const themeColor = useResumeStore((s) => s.themeColor);
 
   return (
-    <DropdownMenu.Root>
+    <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild>
         <ToolbarButton
           tooltip="插入分割线（横线 / 竖线）"

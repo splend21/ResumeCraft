@@ -16,6 +16,7 @@
     -moz-osx-font-smoothing: grayscale;
     color: #0f172a;
     background-color: var(--studio-bg);
+    overflow-y: scroll;
     scroll-padding-top: 108px;
     scroll-padding-bottom: 72px;
   }
@@ -45,7 +46,13 @@
       "Segoe UI",
       sans-serif;
     background-color: var(--studio-bg);
-    overflow-y: scroll;
+  }
+
+  /* 防止 Radix Dialog 锁定滚动时给 body 注入补偿边距，与固定滚动条槽位叠加引起界面左右抖动 */
+  body[data-scroll-locked] {
+    --removed-body-scroll-bar-size: 0px !important;
+    margin-right: 0 !important;
+    padding-right: 0 !important;
   }
 }
 

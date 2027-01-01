@@ -51,7 +51,7 @@ export const HELP_RULES = [
   '水平对齐（左/中/右）与垂直对齐（上/中/下）支持独立自由组合。',
   '插入图片支持本地图片上传（自动压缩为离线 Base64，导出 JSON 时一并保存）或直接粘贴图片外链。',
   '支持 Ctrl/Cmd + Z 撤销与 Ctrl/Cmd + Shift + Z 重做，误操作随时可回退。',
-  '支持直接按 Ctrl/Cmd + P 或点击右上角「导出 PDF」直接进入高质量多页打印流程。',
+  '支持直接按 Ctrl/Cmd + P 或通过右上角「导入导出 → 导出 A4 PDF」进入高质量多页打印流程。',
 ];
 
 export const HELP_SHORTCUTS = [

@@ -4,7 +4,6 @@ import {
   HelpCircle,
   LayoutGrid,
   Plus,
-  Printer,
   Redo2,
   Undo2,
 } from 'lucide-react';
@@ -27,7 +26,6 @@ export function Navbar() {
   const undo = useResumeStore((s) => s.undo);
   const redo = useResumeStore((s) => s.redo);
   const enterPrintPreview = useResumeStore((s) => s.enterPrintPreview);
-  const triggerPdfExport = useResumeStore((s) => s.triggerPdfExport);
   const setHelpOpen = useResumeStore((s) => s.setHelpOpen);
 
   const handleAddGrid = () => {
@@ -42,7 +40,7 @@ export function Navbar() {
       className="no-print fixed top-0 right-0 left-0 z-[500] border-b border-slate-200/85 bg-white/95 backdrop-blur-md"
       onClick={(e) => e.stopPropagation()}
     >
-      {/* 第一层：文档级主导航（品牌、模板、模式切换、预览、导入导出、导出 PDF） */}
+      {/* 第一层：文档级主导航（品牌、模板、模式切换、预览、导入导出） */}
       <div className="flex h-12 items-center justify-between gap-2 border-b border-slate-100 px-3 sm:px-4">
         <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
           <div className="flex shrink-0 items-center gap-2 pr-0.5 sm:pr-1">
@@ -83,16 +81,6 @@ export function Navbar() {
           </ToolbarButton>
 
           <FileMenu />
-
-          <button
-            type="button"
-            onClick={triggerPdfExport}
-            aria-label="导出 PDF"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-blue-600 px-2.5 text-xs font-semibold text-white shadow-xs transition-colors transition-transform hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 focus-visible:ring-offset-1 sm:px-3"
-          >
-            <Printer className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">导出 PDF</span>
-          </button>
         </div>
       </div>
 

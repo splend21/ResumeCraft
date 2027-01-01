@@ -153,7 +153,7 @@ export function FormatToolbar() {
       aria-label="单元格格式化工具"
     >
       {/* 字号切换 */}
-      <DropdownMenu.Root>
+      <DropdownMenu.Root modal={false}>
         <DropdownMenu.Trigger asChild>
           <ToolbarButton
             tooltip="字号切换（正文 / 一级标题 / 二级标题）"
