@@ -2,12 +2,14 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { AlertTriangle, Download } from 'lucide-react';
 import { toast } from 'sonner';
 import { TEMPLATE_PRESETS } from '../../data/themes';
-import { downloadTextFile } from '../../lib/storage';
+import { exportResumeBackupJson } from '../../lib/storage';
 import { useResumeStore } from '../../store/useResumeStore';
 
 export function ConfirmTemplateDialog() {
   const pendingTemplateId = useResumeStore((s) => s.pendingTemplateId);
   const layout = useResumeStore((s) => s.layout);
+  const themeColor = useResumeStore((s) => s.themeColor);
+  const mode = useResumeStore((s) => s.mode);
   const cancelTemplateSwitch = useResumeStore((s) => s.cancelTemplateSwitch);
   const confirmTemplateSwitch = useResumeStore((s) => s.confirmTemplateSwitch);
 
@@ -15,8 +17,7 @@ export function ConfirmTemplateDialog() {
   const target = TEMPLATE_PRESETS.find((t) => t.id === pendingTemplateId);
 
   const handleBackupFirst = () => {
-    const filename = `resumecraft-backup-${Date.now()}.json`;
-    downloadTextFile(filename, JSON.stringify(layout, null, 2));
+    const filename = exportResumeBackupJson(layout, themeColor, mode, 'resumecraft-backup');
     toast.success(`已先导出当前简历备份：${filename}`);
   };
 

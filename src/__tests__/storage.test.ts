@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
+  compressImageFileToDataUrl,
   exportLayoutAsMarkdown,
+  exportResumeBackupJson,
   parseImportedResumeJson,
   prepareLayout,
 } from '../lib/storage';
@@ -62,5 +64,69 @@ describe('storage - 标准 JSON 导入导出', () => {
       'normal',
     );
     expect(md.trim()).toBe('# 李四\n\n- 成果 B');
+  });
+
+  it('导入 JSON 时自动净化 origin 中的恶意脚本与非法 data 链接', () => {
+    const dirtyJson = JSON.stringify([
+      {
+        i: 'item_0',
+        x: 0,
+        y: 0,
+        w: 24,
+        h: 1,
+        value: '安全文本',
+        origin:
+          '<section><p onclick="alert(1)"><script>evil()</script><a href="data:image/svg+xml;base64,PHN2Zz4=">link</a></p></section>',
+      },
+    ]);
+    const parsed = parseImportedResumeJson(dirtyJson);
+    expect(parsed.layout[0].origin).not.toContain('<script');
+    expect(parsed.layout[0].origin).not.toContain('onclick');
+    expect(parsed.layout[0].origin).not.toContain('data:image/svg+xml');
+  });
+
+  it('exportResumeBackupJson 导出含 themeColor 与 mode 的完整备份，且图片压缩拒绝非图片文件', async () => {
+    const origCreateObjectURL = URL.createObjectURL;
+    const origRevokeObjectURL = URL.revokeObjectURL;
+    let capturedBlob: Blob | null = null;
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => {});
+    URL.createObjectURL = vi.fn((blob: Blob) => {
+      capturedBlob = blob;
+      return 'blob:mock';
+    }) as typeof URL.createObjectURL;
+    URL.revokeObjectURL = vi.fn();
+
+    try {
+      const filename = exportResumeBackupJson(
+        [{ i: 'item_0', x: 0, y: 0, w: 24, h: 1, value: 'Hi', origin: '<section><p>Hi</p></section>' }],
+        '#0F766E',
+        'markdown',
+      );
+      expect(filename).toMatch(/^resumecraft-.*\.json$/);
+      expect(capturedBlob).not.toBeNull();
+      const text = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsText(capturedBlob!);
+      });
+      const reimported = parseImportedResumeJson(text);
+      expect(reimported.themeColor).toBe('#0F766E');
+      expect(reimported.mode).toBe('markdown');
+      expect(reimported.layout).toHaveLength(1);
+    } finally {
+      clickSpy.mockRestore();
+      URL.createObjectURL = origCreateObjectURL;
+      URL.revokeObjectURL = origRevokeObjectURL;
+    }
+
+    const txtFile = new File(['hello'], 'notes.txt', { type: 'text/plain' });
+    await expect(compressImageFileToDataUrl(txtFile)).rejects.toThrow('请选择有效的图片文件');
+
+    const smallSvg = new File(['<svg></svg>'], 'avatar.svg', { type: 'image/svg+xml' });
+    const dataUrl = await compressImageFileToDataUrl(smallSvg);
+    expect(dataUrl).toMatch(/^data:image\/svg\+xml;base64,/);
   });
 });

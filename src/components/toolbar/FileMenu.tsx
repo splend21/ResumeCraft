@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import {
   downloadTextFile,
   exportLayoutAsMarkdown,
+  exportResumeBackupJson,
   parseImportedResumeJson,
 } from '../../lib/storage';
 import { useResumeStore } from '../../store/useResumeStore';
@@ -22,15 +23,12 @@ export function FileMenu() {
 
   const layout = useResumeStore((s) => s.layout);
   const mode = useResumeStore((s) => s.mode);
+  const themeColor = useResumeStore((s) => s.themeColor);
   const importResumeData = useResumeStore((s) => s.importResumeData);
   const triggerPdfExport = useResumeStore((s) => s.triggerPdfExport);
 
   const handleSaveJson = () => {
-    const now = new Date();
-    const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
-    const filename = `resumecraft-${stamp}.json`;
-    // 导出标准 JSON 数组格式，便于备份与跨设备迁移
-    downloadTextFile(filename, JSON.stringify(layout, null, 2), 'application/json;charset=utf-8');
+    const filename = exportResumeBackupJson(layout, themeColor, mode);
     toast.success(`已导出本地备份：${filename}`);
   };
 

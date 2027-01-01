@@ -10,7 +10,7 @@ import {
 } from '../data/constants';
 import { getTemplateLayout } from '../data/themes';
 import type { EditMode, ResumeItem } from '../types/resume';
-import { markdownToOriginHtml, originHtmlToMarkdown } from './markdown';
+import { markdownToOriginHtml, originHtmlToMarkdown, parseOriginSection } from './markdown';
 
 /**
  * 规范化单个网格项数据，确保坐标、尺寸与双模式字段合法
@@ -36,17 +36,20 @@ export function normalizeResumeItem(raw: unknown, fallbackIndex: number): Resume
 
   const rawValue = typeof item.value === 'string' ? item.value : '';
   const rawOrigin = typeof item.origin === 'string' ? item.origin : '';
-  const origin =
-    rawOrigin.trim().length > 0
-      ? rawOrigin
-      : rawValue
-        ? markdownToOriginHtml(rawValue)
-        : '<section> </section>';
+  const sanitizedOrigin = (() => {
+    if (rawOrigin.trim().length === 0) {
+      return rawValue ? markdownToOriginHtml(rawValue) : '<section> </section>';
+    }
+    const parsed = parseOriginSection(rawOrigin);
+    const classAttr = parsed.className ? ` class="${parsed.className}"` : '';
+    return `<section${classAttr}>${parsed.innerHtml || ' '}</section>`;
+  })();
+  const origin = sanitizedOrigin;
   const value =
     rawValue.trim().length > 0
       ? rawValue
       : rawOrigin.trim().length > 0
-        ? originHtmlToMarkdown(rawOrigin)
+        ? originHtmlToMarkdown(origin)
         : '';
 
   return {
@@ -196,11 +199,12 @@ export function loadInitialStorage(): {
   };
 }
 
-export function saveLayoutToStorage(layout: ResumeItem[]): void {
+export function saveLayoutToStorage(layout: ResumeItem[]): boolean {
   try {
     window.localStorage.setItem(STORAGE_LAYOUT, JSON.stringify(layout));
+    return true;
   } catch {
-    // 静默忽略隐私模式或配额溢出，状态层可做提示
+    return false;
   }
 }
 
@@ -241,6 +245,27 @@ export function downloadTextFile(fileName: string, content: string, mimeType = '
   link.click();
   document.body.removeChild(link);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/**
+ * 统一导出完整简历 JSON 备份（包含 layout、themeColor 与 mode，兼容老版本纯数组导入）
+ */
+export function exportResumeBackupJson(
+  layout: ResumeItem[],
+  themeColor: string,
+  mode: EditMode,
+  prefix = 'resumecraft',
+): string {
+  const now = new Date();
+  const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+  const filename = `${prefix}-${stamp}.json`;
+  const payload = {
+    layout,
+    themeColor,
+    mode,
+  };
+  downloadTextFile(filename, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+  return filename;
 }
 
 /**
