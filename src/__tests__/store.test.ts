@@ -200,6 +200,47 @@ describe('useResumeStore - 状态管理与撤销重做', () => {
     expect(useResumeStore.getState().layout.find((i) => i.i === 'item_1')?.y).toBe(2);
   });
 
+  it('排版模式下撤销与重做保持或恢复有效模块的选中状态，不存在时安全回落为空', () => {
+    useResumeStore.setState({
+      isLayoutMode: true,
+      selectedId: 'item_0',
+    });
+
+    // 1. 移动与缩放后撤销 / 重做，均保持当前模块选中态
+    useResumeStore.getState().nudgeSelectedItem(0, 2);
+    expect(useResumeStore.getState().layout[0].y).toBe(2);
+
+    useResumeStore.getState().undo();
+    expect(useResumeStore.getState().layout[0].y).toBe(0);
+    expect(useResumeStore.getState().selectedId).toBe('item_0');
+
+    useResumeStore.getState().redo();
+    expect(useResumeStore.getState().layout[0].y).toBe(2);
+    expect(useResumeStore.getState().selectedId).toBe('item_0');
+
+    // 2. 删除选中模块后撤销，自动恢复该模块选中态；再重做删除则回落为 null
+    useResumeStore.getState().removeSelectedItem();
+    expect(useResumeStore.getState().selectedId).toBeNull();
+
+    useResumeStore.getState().undo();
+    expect(useResumeStore.getState().layout).toHaveLength(1);
+    expect(useResumeStore.getState().selectedId).toBe('item_0');
+
+    useResumeStore.getState().redo();
+    expect(useResumeStore.getState().layout).toHaveLength(0);
+    expect(useResumeStore.getState().selectedId).toBeNull();
+
+    // 3. 复制模块后撤销（新模块消失），优雅回退到原模块选中态
+    useResumeStore.getState().undo();
+    const dupRes = useResumeStore.getState().duplicateSelectedItem();
+    expect(dupRes.ok).toBe(true);
+    expect(useResumeStore.getState().selectedId).toBe(dupRes.id);
+
+    useResumeStore.getState().undo();
+    expect(useResumeStore.getState().layout).toHaveLength(1);
+    expect(useResumeStore.getState().selectedId).toBe('item_0');
+  });
+
   it('localStorage 写入抛出异常时标记 storageSaveFailed，恢复可写后自动清除', () => {
     const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('Quota exceeded', 'QuotaExceededError');

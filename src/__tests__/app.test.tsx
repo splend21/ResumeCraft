@@ -107,6 +107,16 @@ describe('App - 工作台与打印视图集成测试', () => {
 
     expect(useResumeStore.getState().layout[0].y).toBe(prevY + 1);
     expect(useResumeStore.getState().layout[0].h).toBe(prevH + 1);
+
+    // 排版模式下按 Ctrl+Z 撤销后依然维持该模块选中态，可继续微调或重做
+    fireEvent.keyDown(window, { key: 'z', code: 'KeyZ', ctrlKey: true });
+    expect(useResumeStore.getState().layout[0].h).toBe(prevH);
+    expect(useResumeStore.getState().selectedId).toBe(targetItem.i);
+    expect(screen.getByRole('button', { name: '增加高度' })).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'y', code: 'KeyY', ctrlKey: true });
+    expect(useResumeStore.getState().layout[0].h).toBe(prevH + 1);
+    expect(useResumeStore.getState().selectedId).toBe(targetItem.i);
   });
 
   it('插入超链接弹窗支持内联校验并在修正后清除错误', () => {

@@ -64,6 +64,27 @@ export type ModulePresetKind = 'text' | 'section' | 'bullet' | 'divider' | 'avat
 export interface HistorySnapshot {
   layout: ResumeItem[];
   templateNum: number;
+  selectedId?: string | null;
+}
+
+/**
+ * 排版模式下撤销 / 重做优先保留（或从快照恢复）有效模块的选中态，避免连续微调与回退时频繁丢失选中；
+ * 普通编辑模式仍退出编辑态，避免受控编辑器残留过期会话状态。
+ */
+function resolveSelectionAfterHistory(
+  isLayoutMode: boolean,
+  currentSelectedId: string | null,
+  snapshotSelectedId: string | null | undefined,
+  nextLayout: ResumeItem[],
+): string | null {
+  if (!isLayoutMode) return null;
+  if (currentSelectedId && nextLayout.some((item) => item.i === currentSelectedId)) {
+    return currentSelectedId;
+  }
+  if (snapshotSelectedId && nextLayout.some((item) => item.i === snapshotSelectedId)) {
+    return snapshotSelectedId;
+  }
+  return null;
 }
 
 export interface ResumeStoreState {
@@ -157,7 +178,11 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
       past: recordHistory
         ? [
             ...state.past.slice(-(MAX_HISTORY - 1)),
-            { layout: cloneLayout(current), templateNum: state.templateNum },
+            {
+              layout: cloneLayout(current),
+              templateNum: state.templateNum,
+              selectedId: state.selectedId,
+            },
           ]
         : state.past,
       future: recordHistory ? [] : state.future,
@@ -510,38 +535,56 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
     },
 
     undo: () => {
-      const { past, layout, templateNum, future } = get();
+      const { past, layout, templateNum, future, isLayoutMode, selectedId } = get();
       if (past.length === 0) return;
       const previous = past[past.length - 1];
       const saved = saveLayoutToStorage(previous.layout);
       if (previous.templateNum !== templateNum) {
         saveTemplateToStorage(previous.templateNum);
       }
+      const nextSelectedId = resolveSelectionAfterHistory(
+        isLayoutMode,
+        selectedId,
+        previous.selectedId,
+        previous.layout,
+      );
       set((state) => ({
         layout: previous.layout,
         templateNum: previous.templateNum,
         past: past.slice(0, -1),
-        future: [{ layout: cloneLayout(layout), templateNum }, ...future].slice(0, MAX_HISTORY),
-        selectedId: null,
+        future: [
+          { layout: cloneLayout(layout), templateNum, selectedId },
+          ...future,
+        ].slice(0, MAX_HISTORY),
+        selectedId: nextSelectedId,
         lastSavedAt: saved ? Date.now() : state.lastSavedAt,
         storageSaveFailed: !saved,
       }));
     },
 
     redo: () => {
-      const { future, layout, templateNum, past } = get();
+      const { future, layout, templateNum, past, isLayoutMode, selectedId } = get();
       if (future.length === 0) return;
       const next = future[0];
       const saved = saveLayoutToStorage(next.layout);
       if (next.templateNum !== templateNum) {
         saveTemplateToStorage(next.templateNum);
       }
+      const nextSelectedId = resolveSelectionAfterHistory(
+        isLayoutMode,
+        selectedId,
+        next.selectedId,
+        next.layout,
+      );
       set((state) => ({
         layout: next.layout,
         templateNum: next.templateNum,
         future: future.slice(1),
-        past: [...past, { layout: cloneLayout(layout), templateNum }].slice(-MAX_HISTORY),
-        selectedId: null,
+        past: [
+          ...past,
+          { layout: cloneLayout(layout), templateNum, selectedId },
+        ].slice(-MAX_HISTORY),
+        selectedId: nextSelectedId,
         lastSavedAt: saved ? Date.now() : state.lastSavedAt,
         storageSaveFailed: !saved,
       }));
