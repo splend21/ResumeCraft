@@ -92,49 +92,66 @@
   background-size: 20px 20px;
 }
 
-/* 24 列排版辅助网格背景（仅在开启「排版模式」时显示） */
+/* 24 列排版辅助网格背景（平时保持极轻中性冷灰列轨，仅在拖拽/缩放瞬间提亮蓝标尺辅助对齐） */
 .layout-grid-guides {
   background-image:
-    linear-gradient(to right, rgba(37, 99, 235, 0.075) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(37, 99, 235, 0.055) 1px, transparent 1px);
+    linear-gradient(to right, rgba(15, 23, 42, 0.038) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.022) 1px, transparent 1px);
   background-size: calc(100% / 24) 24px;
+  transition: background-image 150ms ease-out;
 }
 
-/* 自定义更精致的 react-grid-layout 拖拽占位符与缩放手柄 */
+.layout-grid-guides.is-dragging {
+  background-image:
+    linear-gradient(to right, rgba(37, 99, 235, 0.1) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(37, 99, 235, 0.055) 1px, transparent 1px);
+}
+
+/* 自定义更精致的 react-grid-layout 拖拽占位符与渐进式披露缩放手柄 */
 .react-grid-item.react-grid-placeholder {
-  background: rgba(37, 99, 235, 0.14) !important;
+  background: rgba(37, 99, 235, 0.08) !important;
   border: 1.5px dashed rgba(37, 99, 235, 0.55) !important;
-  border-radius: 4px !important;
+  border-radius: 3px !important;
   opacity: 1 !important;
 }
 
 .react-grid-item > .react-resizable-handle {
-  width: 22px !important;
-  height: 22px !important;
-  right: 0 !important;
-  bottom: 0 !important;
+  width: 20px !important;
+  height: 20px !important;
+  right: -5px !important;
+  bottom: -5px !important;
   background: none !important;
-  z-index: 25;
+  z-index: 30;
   cursor: nwse-resize !important;
+  opacity: 0;
+  transition: opacity 120ms ease-out;
 }
 
+.react-grid-item:hover > .react-resizable-handle,
+.react-grid-item.is-layout-selected > .react-resizable-handle,
+.react-grid-item.resizing > .react-resizable-handle {
+  opacity: 1;
+}
+
+/* Figma 风格右下角外沿白心蓝边圆角抓点（不压住右对齐文字末尾，同时保留 20×20 宽大热区） */
 .react-grid-item > .react-resizable-handle::after {
   content: "";
   position: absolute;
-  right: 3px;
-  bottom: 3px;
+  right: 1px;
+  bottom: 1px;
   width: 9px;
   height: 9px;
-  border-right: 2.5px solid rgba(37, 99, 235, 0.78);
-  border-bottom: 2.5px solid rgba(37, 99, 235, 0.78);
-  border-bottom-right-radius: 2px;
-  transition: transform 140ms ease-out, border-color 140ms ease-out;
+  background: #ffffff;
+  border: 2px solid #2563eb;
+  border-radius: 2.5px;
+  box-shadow: 0 1px 3px rgba(37, 99, 235, 0.35);
+  transition: transform 120ms ease-out, background-color 120ms ease-out;
 }
 
-.react-grid-item:hover > .react-resizable-handle::after,
-.react-grid-item.is-layout-selected > .react-resizable-handle::after {
-  transform: scale(1.15);
-  border-color: #1d4ed8;
+.react-grid-item > .react-resizable-handle:hover::after,
+.react-grid-item.resizing > .react-resizable-handle::after {
+  transform: scale(1.18);
+  background: #2563eb;
 }
 
 /* 统一微动效系统：进场 180ms ease-out，退场 120ms ease-in（仅动画 opacity/transform） */
